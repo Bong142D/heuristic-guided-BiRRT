@@ -14,6 +14,7 @@ Exit code 0 = no violation. Example:
 """
 import argparse
 import glob
+import json
 import os
 import sys
 
@@ -154,11 +155,18 @@ def main():
     p.add_argument("--scenarios", default=None, help="default: the sibling folder 'scenarios' of the results")
     p.add_argument("--dataset-root", default="/home/huy/rrt/dataset_maps_200x200")
     p.add_argument("--every", type=int, default=1, help="check only every k-th successful run")
+    p.add_argument("--native-library", help="optional independent geometry accelerator built from multi_check_native.cpp")
+    p.add_argument("--progress", action="store_true", help="print a cumulative count after each map")
+    p.add_argument("--report-json", help="write every violating run and aggregate counts for downstream analysis")
     args = p.parse_args()
+    if args.native_library:
+        import multi_check_native
+        multi_check_native.install(sys.modules[__name__], os.path.abspath(args.native_library))
 
     scen_root = args.scenarios or os.path.join(os.path.dirname(os.path.abspath(args.results.rstrip("/"))), "scenarios")
     checked = bad = skipped = 0
     worst_clear, examples = np.inf, []
+    violations, skipped_runs, maps = [], [], []
     for result in sorted(glob.glob(os.path.join(args.results, "*", "map_*_result.json"))):
         env = os.path.basename(os.path.dirname(result))
         name = os.path.basename(result).replace("_result.json", "")
@@ -166,6 +174,7 @@ def main():
         scen = {s["id"]: s for s in mc.load_json(os.path.join(scen_root, env, name + ".json"))["scenarios"]}
         grid = mc.load_occupancy(os.path.join(args.dataset_root, env, name + ".pcd"))
         count = 0
+        map_checked, map_bad = checked, bad
         for run in data["runs"]:
             if not run["success"]:
                 continue
@@ -175,18 +184,29 @@ def main():
             problems, info = check_run(run, scen[run["scenario"]], grid, data["D"])
             if info is None:
                 skipped += 1
+                skipped_runs.append(dict(env=env, map=name, scenario=run["scenario"], trial=run["trial"], method=run["method"]))
                 continue
             checked += 1
             worst_clear = min(worst_clear, info["clearance"])
             if problems:
                 bad += 1
+                violations.append(dict(env=env, map=name, scenario=run["scenario"], trial=run["trial"],
+                                       method=run["method"], problems=problems))
                 if len(examples) < 20:
                     examples.append("{}/{} scenario {} trial {} {}: {}".format(
                         env, name, run["scenario"], run["trial"], run["method"], "; ".join(problems[:3])))
+        if args.progress:
+            print("{}/{}: checked {}, violations {}, skipped {}".format(env, name, checked, bad, skipped), flush=True)
+        maps.append(dict(env=env, map=name, checked=checked-map_checked, violations=bad-map_bad))
+        del data
     for e in examples:
         print("  " + e)
     print("checked {} runs, {} with violations, {} skipped because their paths were not saved; closest approach to an obstacle {:.3f} m".format(
         checked, bad, skipped, worst_clear))
+    if args.report_json:
+        with open(args.report_json, "w") as f:
+            json.dump(dict(checked=checked, bad=bad, skipped=skipped, closest_obstacle=worst_clear,
+                           maps=maps, violations=violations, skipped_runs=skipped_runs), f, indent=2)
     sys.exit(1 if bad else 0)
 
 

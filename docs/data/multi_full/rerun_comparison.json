@@ -1,0 +1,1212 @@
+{
+  "map": "blobs_20/map_0",
+  "old_archive": "/home/phwq_bnq/rrt_results/multi/full/rerun_blobs20_map0/archive/map_0_result.json",
+  "new_result": "/home/phwq_bnq/rrt_results/multi/full/rerun_blobs20_map0/results/blobs_20/map_0_result.json",
+  "old_sha256": "41867a87df2fcab576beba9fb433844e6fcc13a29f110931813f7dffefbd0bd6",
+  "new_sha256": "c39cb7e575ff8ef7aaeac7d65025cf9905553bb60c44a4af4f34321452e22148",
+  "same_metadata": true,
+  "same_scenario_trial_methods": true,
+  "rows": [
+    {
+      "method": "connect+independent",
+      "old": {
+        "n": 200,
+        "ok": 168,
+        "search_sum_s": 857.0434873650001,
+        "search_median_s": 0.3526564165,
+        "search_max_s": 47.704900814999995,
+        "max_robot_call_s": 20.806779703
+      },
+      "new": {
+        "n": 200,
+        "ok": 200,
+        "search_sum_s": 60.98480656699998,
+        "search_median_s": 0.2026068505,
+        "search_max_s": 1.6952955749999998,
+        "max_robot_call_s": 1.359204041
+      }
+    },
+    {
+      "method": "connect+reserve",
+      "old": {
+        "n": 200,
+        "ok": 170,
+        "search_sum_s": 826.2713183549998,
+        "search_median_s": 0.32522881850000007,
+        "search_max_s": 42.237422123,
+        "max_robot_call_s": 7.251713552
+      },
+      "new": {
+        "n": 200,
+        "ok": 200,
+        "search_sum_s": 62.88543205999999,
+        "search_median_s": 0.1893900145,
+        "search_max_s": 1.870369447,
+        "max_robot_call_s": 1.526299796
+      }
+    },
+    {
+      "method": "fconnect+independent",
+      "old": {
+        "n": 200,
+        "ok": 187,
+        "search_sum_s": 544.0085294109999,
+        "search_median_s": 0.194026721,
+        "search_max_s": 48.896371644,
+        "max_robot_call_s": 38.874710408
+      },
+      "new": {
+        "n": 200,
+        "ok": 199,
+        "search_sum_s": 48.70423611200001,
+        "search_median_s": 0.10239601300000001,
+        "search_max_s": 5.091050993,
+        "max_robot_call_s": 5.000969086
+      }
+    },
+    {
+      "method": "fconnect+reserve",
+      "old": {
+        "n": 200,
+        "ok": 184,
+        "search_sum_s": 497.93066715500026,
+        "search_median_s": 0.21618579250000003,
+        "search_max_s": 33.404587404000004,
+        "max_robot_call_s": 8.597056059
+      },
+      "new": {
+        "n": 200,
+        "ok": 200,
+        "search_sum_s": 48.482432162,
+        "search_median_s": 0.10476031000000001,
+        "search_max_s": 4.070115982,
+        "max_robot_call_s": 3.950647375
+      }
+    },
+    {
+      "method": "fconnect+separated",
+      "old": {
+        "n": 150,
+        "ok": 102,
+        "search_sum_s": 2281.430297988,
+        "search_median_s": 2.171306832,
+        "search_max_s": 68.24781317200001,
+        "max_robot_call_s": 64.383557731
+      },
+      "new": {
+        "n": 150,
+        "ok": 114,
+        "search_sum_s": 1009.7398355240001,
+        "search_median_s": 0.9286145255,
+        "search_max_s": 37.783060406999994,
+        "max_robot_call_s": 5.003046244
+      }
+    }
+  ],
+  "changed_success_or_iterations": [
+    {
+      "scenario": 20,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 251762,
+      "new_iterations": 255474
+    },
+    {
+      "scenario": 27,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 297552,
+      "new_iterations": 297104
+    },
+    {
+      "scenario": 60,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 118567,
+      "new_iterations": 78193
+    },
+    {
+      "scenario": 61,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 13034,
+      "new_iterations": 3722
+    },
+    {
+      "scenario": 62,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 65985,
+      "new_iterations": 72858
+    },
+    {
+      "scenario": 62,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 24523,
+      "new_iterations": 236734
+    },
+    {
+      "scenario": 63,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 14313,
+      "new_iterations": 247197
+    },
+    {
+      "scenario": 64,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 148150,
+      "new_iterations": 151250
+    },
+    {
+      "scenario": 64,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 146943,
+      "new_iterations": 153629
+    },
+    {
+      "scenario": 64,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 51579,
+      "new_iterations": 53166
+    },
+    {
+      "scenario": 64,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 80245,
+      "new_iterations": 50514
+    },
+    {
+      "scenario": 65,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 126652,
+      "new_iterations": 130154
+    },
+    {
+      "scenario": 65,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 49026,
+      "new_iterations": 53100
+    },
+    {
+      "scenario": 65,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 107929,
+      "new_iterations": 64314
+    },
+    {
+      "scenario": 66,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 364063,
+      "new_iterations": 362143
+    },
+    {
+      "scenario": 69,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 186704,
+      "new_iterations": 188432
+    },
+    {
+      "scenario": 100,
+      "method": "fconnect+separated",
+      "old_success": true,
+      "new_success": false,
+      "old_iterations": 154442,
+      "new_iterations": 206620
+    },
+    {
+      "scenario": 130,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 382035,
+      "new_iterations": 366547
+    },
+    {
+      "scenario": 133,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 60058,
+      "new_iterations": 98130
+    },
+    {
+      "scenario": 134,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 30240,
+      "new_iterations": 242924
+    },
+    {
+      "scenario": 135,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 23405,
+      "new_iterations": 283703
+    },
+    {
+      "scenario": 136,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 27865,
+      "new_iterations": 281563
+    },
+    {
+      "scenario": 137,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 30769,
+      "new_iterations": 309211
+    },
+    {
+      "scenario": 138,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 61432,
+      "new_iterations": 61522
+    },
+    {
+      "scenario": 138,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 33248,
+      "new_iterations": 181173
+    },
+    {
+      "scenario": 139,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 90160,
+      "new_iterations": 101681
+    },
+    {
+      "scenario": 139,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 18782,
+      "new_iterations": 121768
+    },
+    {
+      "scenario": 140,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 37185,
+      "new_iterations": 54204
+    },
+    {
+      "scenario": 140,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 26261,
+      "new_iterations": 65648
+    },
+    {
+      "scenario": 141,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 74617,
+      "new_iterations": 86297
+    },
+    {
+      "scenario": 141,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 46747,
+      "new_iterations": 48470
+    },
+    {
+      "scenario": 141,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 93720,
+      "new_iterations": 98730
+    },
+    {
+      "scenario": 141,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 35513,
+      "new_iterations": 44020
+    },
+    {
+      "scenario": 141,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 15639,
+      "new_iterations": 329216
+    },
+    {
+      "scenario": 142,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 147832,
+      "new_iterations": 163591
+    },
+    {
+      "scenario": 142,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 29589,
+      "new_iterations": 98252
+    },
+    {
+      "scenario": 143,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 119757,
+      "new_iterations": 149588
+    },
+    {
+      "scenario": 143,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 136525,
+      "new_iterations": 136653
+    },
+    {
+      "scenario": 143,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 79009,
+      "new_iterations": 80507
+    },
+    {
+      "scenario": 143,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 22895,
+      "new_iterations": 26809
+    },
+    {
+      "scenario": 144,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 93573,
+      "new_iterations": 99235
+    },
+    {
+      "scenario": 144,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 34089,
+      "new_iterations": 212445
+    },
+    {
+      "scenario": 145,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 41446,
+      "new_iterations": 173879
+    },
+    {
+      "scenario": 146,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 107470,
+      "new_iterations": 122189
+    },
+    {
+      "scenario": 146,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 105453,
+      "new_iterations": 108550
+    },
+    {
+      "scenario": 146,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 19400,
+      "new_iterations": 90571
+    },
+    {
+      "scenario": 147,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 105946,
+      "new_iterations": 112795
+    },
+    {
+      "scenario": 147,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 9036,
+      "new_iterations": 28074
+    },
+    {
+      "scenario": 148,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 122752,
+      "new_iterations": 126860
+    },
+    {
+      "scenario": 148,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 20508,
+      "new_iterations": 185324
+    },
+    {
+      "scenario": 149,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 102592,
+      "new_iterations": 110799
+    },
+    {
+      "scenario": 149,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 93120,
+      "new_iterations": 117583
+    },
+    {
+      "scenario": 149,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 30639,
+      "new_iterations": 246548
+    },
+    {
+      "scenario": 150,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 236925,
+      "new_iterations": 261106
+    },
+    {
+      "scenario": 150,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 270025,
+      "new_iterations": 290008
+    },
+    {
+      "scenario": 150,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 92020,
+      "new_iterations": 111888
+    },
+    {
+      "scenario": 151,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 254963,
+      "new_iterations": 270445
+    },
+    {
+      "scenario": 151,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 138889,
+      "new_iterations": 161480
+    },
+    {
+      "scenario": 151,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 255526,
+      "new_iterations": 256864
+    },
+    {
+      "scenario": 151,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 190449,
+      "new_iterations": 213942
+    },
+    {
+      "scenario": 152,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 274614,
+      "new_iterations": 285349
+    },
+    {
+      "scenario": 152,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 278128,
+      "new_iterations": 280211
+    },
+    {
+      "scenario": 153,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 268999,
+      "new_iterations": 284339
+    },
+    {
+      "scenario": 154,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 290051,
+      "new_iterations": 290793
+    },
+    {
+      "scenario": 154,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 305882,
+      "new_iterations": 335195
+    },
+    {
+      "scenario": 154,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 134028,
+      "new_iterations": 140288
+    },
+    {
+      "scenario": 155,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 225156,
+      "new_iterations": 231478
+    },
+    {
+      "scenario": 155,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 274331,
+      "new_iterations": 280369
+    },
+    {
+      "scenario": 155,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 87422,
+      "new_iterations": 117205
+    },
+    {
+      "scenario": 156,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 223903,
+      "new_iterations": 341887
+    },
+    {
+      "scenario": 156,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 112342,
+      "new_iterations": 208722
+    },
+    {
+      "scenario": 156,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 239582,
+      "new_iterations": 347331
+    },
+    {
+      "scenario": 156,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 139513,
+      "new_iterations": 293289
+    },
+    {
+      "scenario": 157,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 213767,
+      "new_iterations": 217878
+    },
+    {
+      "scenario": 157,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 78151,
+      "new_iterations": 90610
+    },
+    {
+      "scenario": 157,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 265332,
+      "new_iterations": 268737
+    },
+    {
+      "scenario": 157,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 76882,
+      "new_iterations": 101685
+    },
+    {
+      "scenario": 158,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 203779,
+      "new_iterations": 204083
+    },
+    {
+      "scenario": 158,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 165938,
+      "new_iterations": 169576
+    },
+    {
+      "scenario": 159,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 175803,
+      "new_iterations": 183363
+    },
+    {
+      "scenario": 163,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 33598,
+      "new_iterations": 44505
+    },
+    {
+      "scenario": 163,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 36222,
+      "new_iterations": 48725
+    },
+    {
+      "scenario": 163,
+      "method": "fconnect+separated",
+      "old_success": true,
+      "new_success": true,
+      "old_iterations": 12699,
+      "new_iterations": 46552
+    },
+    {
+      "scenario": 170,
+      "method": "fconnect+separated",
+      "old_success": true,
+      "new_success": true,
+      "old_iterations": 22463,
+      "new_iterations": 92992
+    },
+    {
+      "scenario": 171,
+      "method": "fconnect+separated",
+      "old_success": true,
+      "new_success": true,
+      "old_iterations": 8623,
+      "new_iterations": 81251
+    },
+    {
+      "scenario": 172,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 57820,
+      "new_iterations": 74504
+    },
+    {
+      "scenario": 172,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 31369,
+      "new_iterations": 36125
+    },
+    {
+      "scenario": 172,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 57628,
+      "new_iterations": 74504
+    },
+    {
+      "scenario": 172,
+      "method": "fconnect+separated",
+      "old_success": true,
+      "new_success": true,
+      "old_iterations": 14304,
+      "new_iterations": 206285
+    },
+    {
+      "scenario": 174,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 59628,
+      "new_iterations": 60639
+    },
+    {
+      "scenario": 174,
+      "method": "fconnect+separated",
+      "old_success": true,
+      "new_success": true,
+      "old_iterations": 12123,
+      "new_iterations": 61447
+    },
+    {
+      "scenario": 176,
+      "method": "fconnect+separated",
+      "old_success": true,
+      "new_success": true,
+      "old_iterations": 33552,
+      "new_iterations": 74022
+    },
+    {
+      "scenario": 177,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 73095,
+      "new_iterations": 73845
+    },
+    {
+      "scenario": 177,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 23723,
+      "new_iterations": 34468
+    },
+    {
+      "scenario": 177,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 63996,
+      "new_iterations": 73887
+    },
+    {
+      "scenario": 178,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 68413,
+      "new_iterations": 81838
+    },
+    {
+      "scenario": 178,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 33946,
+      "new_iterations": 35263
+    },
+    {
+      "scenario": 178,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 82341,
+      "new_iterations": 82838
+    },
+    {
+      "scenario": 178,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 31578,
+      "new_iterations": 35263
+    },
+    {
+      "scenario": 178,
+      "method": "fconnect+separated",
+      "old_success": true,
+      "new_success": true,
+      "old_iterations": 24947,
+      "new_iterations": 74189
+    },
+    {
+      "scenario": 179,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 85106,
+      "new_iterations": 94093
+    },
+    {
+      "scenario": 179,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 108204,
+      "new_iterations": 126831
+    },
+    {
+      "scenario": 179,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 63544,
+      "new_iterations": 70942
+    },
+    {
+      "scenario": 179,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 46346,
+      "new_iterations": 94117
+    },
+    {
+      "scenario": 180,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 137855,
+      "new_iterations": 157492
+    },
+    {
+      "scenario": 180,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 173877,
+      "new_iterations": 175359
+    },
+    {
+      "scenario": 180,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 34256,
+      "new_iterations": 322972
+    },
+    {
+      "scenario": 181,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 57793,
+      "new_iterations": 58106
+    },
+    {
+      "scenario": 181,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 110217,
+      "new_iterations": 110814
+    },
+    {
+      "scenario": 181,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 29738,
+      "new_iterations": 350531
+    },
+    {
+      "scenario": 182,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 184806,
+      "new_iterations": 230493
+    },
+    {
+      "scenario": 182,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 47154,
+      "new_iterations": 224882
+    },
+    {
+      "scenario": 182,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 186753,
+      "new_iterations": 238015
+    },
+    {
+      "scenario": 182,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 65772,
+      "new_iterations": 209005
+    },
+    {
+      "scenario": 182,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": false,
+      "old_iterations": 62353,
+      "new_iterations": 161294
+    },
+    {
+      "scenario": 183,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 43992,
+      "new_iterations": 203932
+    },
+    {
+      "scenario": 184,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 52169,
+      "new_iterations": 239916
+    },
+    {
+      "scenario": 185,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 201346,
+      "new_iterations": 226820
+    },
+    {
+      "scenario": 185,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 88267,
+      "new_iterations": 115468
+    },
+    {
+      "scenario": 185,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 205399,
+      "new_iterations": 232621
+    },
+    {
+      "scenario": 185,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 75221,
+      "new_iterations": 107094
+    },
+    {
+      "scenario": 185,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 58508,
+      "new_iterations": 240988
+    },
+    {
+      "scenario": 186,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 110496,
+      "new_iterations": 111515
+    },
+    {
+      "scenario": 186,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 58732,
+      "new_iterations": 130473
+    },
+    {
+      "scenario": 187,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 66858,
+      "new_iterations": 224057
+    },
+    {
+      "scenario": 188,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 120769,
+      "new_iterations": 130016
+    },
+    {
+      "scenario": 188,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 33921,
+      "new_iterations": 619704
+    },
+    {
+      "scenario": 189,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 116593,
+      "new_iterations": 119854
+    },
+    {
+      "scenario": 189,
+      "method": "fconnect+separated",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 13716,
+      "new_iterations": 277153
+    },
+    {
+      "scenario": 190,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 243159,
+      "new_iterations": 246733
+    },
+    {
+      "scenario": 190,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 96063,
+      "new_iterations": 96651
+    },
+    {
+      "scenario": 190,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 283744,
+      "new_iterations": 291094
+    },
+    {
+      "scenario": 190,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 98283,
+      "new_iterations": 101207
+    },
+    {
+      "scenario": 191,
+      "method": "connect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 202768,
+      "new_iterations": 216229
+    },
+    {
+      "scenario": 191,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 233225,
+      "new_iterations": 234782
+    },
+    {
+      "scenario": 191,
+      "method": "fconnect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 117423,
+      "new_iterations": 122529
+    },
+    {
+      "scenario": 192,
+      "method": "fconnect+independent",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 107394,
+      "new_iterations": 107556
+    },
+    {
+      "scenario": 192,
+      "method": "connect+reserve",
+      "old_success": false,
+      "new_success": true,
+      "old_iterations": 294990,
+      "new_iterations": 332972
+    }
+  ]
+}

@@ -1,0 +1,701 @@
+{
+  "checked": 53727,
+  "bad": 24,
+  "skipped": 0,
+  "closest_obstacle": 0.4654895494484023,
+  "maps": [
+    {
+      "env": "blobs_10",
+      "map": "map_0",
+      "checked": 933,
+      "violations": 0
+    },
+    {
+      "env": "blobs_10",
+      "map": "map_1",
+      "checked": 933,
+      "violations": 0
+    },
+    {
+      "env": "blobs_10",
+      "map": "map_2",
+      "checked": 930,
+      "violations": 0
+    },
+    {
+      "env": "blobs_10",
+      "map": "map_3",
+      "checked": 932,
+      "violations": 0
+    },
+    {
+      "env": "blobs_10",
+      "map": "map_4",
+      "checked": 932,
+      "violations": 0
+    },
+    {
+      "env": "blobs_20",
+      "map": "map_0",
+      "checked": 913,
+      "violations": 2
+    },
+    {
+      "env": "blobs_20",
+      "map": "map_1",
+      "checked": 912,
+      "violations": 0
+    },
+    {
+      "env": "blobs_20",
+      "map": "map_2",
+      "checked": 915,
+      "violations": 2
+    },
+    {
+      "env": "blobs_20",
+      "map": "map_3",
+      "checked": 918,
+      "violations": 0
+    },
+    {
+      "env": "blobs_20",
+      "map": "map_4",
+      "checked": 907,
+      "violations": 0
+    },
+    {
+      "env": "blobs_40",
+      "map": "map_0",
+      "checked": 575,
+      "violations": 0
+    },
+    {
+      "env": "blobs_40",
+      "map": "map_1",
+      "checked": 159,
+      "violations": 0
+    },
+    {
+      "env": "blobs_40",
+      "map": "map_2",
+      "checked": 339,
+      "violations": 0
+    },
+    {
+      "env": "blobs_40",
+      "map": "map_3",
+      "checked": 185,
+      "violations": 0
+    },
+    {
+      "env": "blobs_40",
+      "map": "map_4",
+      "checked": 334,
+      "violations": 1
+    },
+    {
+      "env": "flappy_10",
+      "map": "map_0",
+      "checked": 824,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10",
+      "map": "map_1",
+      "checked": 817,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10",
+      "map": "map_2",
+      "checked": 823,
+      "violations": 1
+    },
+    {
+      "env": "flappy_10",
+      "map": "map_3",
+      "checked": 831,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10",
+      "map": "map_4",
+      "checked": 821,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap2",
+      "map": "map_0",
+      "checked": 442,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap2",
+      "map": "map_1",
+      "checked": 309,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap2",
+      "map": "map_2",
+      "checked": 355,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap2",
+      "map": "map_3",
+      "checked": 276,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap2",
+      "map": "map_4",
+      "checked": 336,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap4",
+      "map": "map_0",
+      "checked": 807,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap4",
+      "map": "map_1",
+      "checked": 807,
+      "violations": 1
+    },
+    {
+      "env": "flappy_10_gap4",
+      "map": "map_2",
+      "checked": 806,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap4",
+      "map": "map_3",
+      "checked": 804,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap4",
+      "map": "map_4",
+      "checked": 337,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap6",
+      "map": "map_0",
+      "checked": 818,
+      "violations": 1
+    },
+    {
+      "env": "flappy_10_gap6",
+      "map": "map_1",
+      "checked": 810,
+      "violations": 1
+    },
+    {
+      "env": "flappy_10_gap6",
+      "map": "map_2",
+      "checked": 807,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap6",
+      "map": "map_3",
+      "checked": 834,
+      "violations": 0
+    },
+    {
+      "env": "flappy_10_gap6",
+      "map": "map_4",
+      "checked": 810,
+      "violations": 0
+    },
+    {
+      "env": "flappy_20",
+      "map": "map_0",
+      "checked": 803,
+      "violations": 0
+    },
+    {
+      "env": "flappy_20",
+      "map": "map_1",
+      "checked": 736,
+      "violations": 0
+    },
+    {
+      "env": "flappy_20",
+      "map": "map_2",
+      "checked": 625,
+      "violations": 0
+    },
+    {
+      "env": "flappy_20",
+      "map": "map_3",
+      "checked": 747,
+      "violations": 0
+    },
+    {
+      "env": "flappy_20",
+      "map": "map_4",
+      "checked": 674,
+      "violations": 0
+    },
+    {
+      "env": "narrow_10",
+      "map": "map_0",
+      "checked": 829,
+      "violations": 1
+    },
+    {
+      "env": "narrow_10",
+      "map": "map_1",
+      "checked": 827,
+      "violations": 0
+    },
+    {
+      "env": "narrow_10",
+      "map": "map_2",
+      "checked": 827,
+      "violations": 0
+    },
+    {
+      "env": "narrow_10",
+      "map": "map_3",
+      "checked": 827,
+      "violations": 0
+    },
+    {
+      "env": "narrow_10",
+      "map": "map_4",
+      "checked": 823,
+      "violations": 1
+    },
+    {
+      "env": "narrow_20",
+      "map": "map_0",
+      "checked": 361,
+      "violations": 0
+    },
+    {
+      "env": "narrow_20",
+      "map": "map_1",
+      "checked": 38,
+      "violations": 0
+    },
+    {
+      "env": "narrow_20",
+      "map": "map_2",
+      "checked": 789,
+      "violations": 0
+    },
+    {
+      "env": "narrow_20",
+      "map": "map_3",
+      "checked": 632,
+      "violations": 0
+    },
+    {
+      "env": "narrow_20",
+      "map": "map_4",
+      "checked": 65,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10",
+      "map": "map_0",
+      "checked": 915,
+      "violations": 1
+    },
+    {
+      "env": "rooms_10",
+      "map": "map_1",
+      "checked": 917,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10",
+      "map": "map_2",
+      "checked": 919,
+      "violations": 2
+    },
+    {
+      "env": "rooms_10",
+      "map": "map_3",
+      "checked": 913,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10",
+      "map": "map_4",
+      "checked": 916,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10_gap2",
+      "map": "map_0",
+      "checked": 693,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10_gap2",
+      "map": "map_1",
+      "checked": 338,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10_gap2",
+      "map": "map_2",
+      "checked": 473,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10_gap2",
+      "map": "map_3",
+      "checked": 258,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10_gap2",
+      "map": "map_4",
+      "checked": 355,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10_gap4",
+      "map": "map_0",
+      "checked": 873,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10_gap4",
+      "map": "map_1",
+      "checked": 871,
+      "violations": 2
+    },
+    {
+      "env": "rooms_10_gap4",
+      "map": "map_2",
+      "checked": 876,
+      "violations": 2
+    },
+    {
+      "env": "rooms_10_gap4",
+      "map": "map_3",
+      "checked": 875,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10_gap4",
+      "map": "map_4",
+      "checked": 866,
+      "violations": 1
+    },
+    {
+      "env": "rooms_10_gap6",
+      "map": "map_0",
+      "checked": 880,
+      "violations": 1
+    },
+    {
+      "env": "rooms_10_gap6",
+      "map": "map_1",
+      "checked": 882,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10_gap6",
+      "map": "map_2",
+      "checked": 879,
+      "violations": 1
+    },
+    {
+      "env": "rooms_10_gap6",
+      "map": "map_3",
+      "checked": 876,
+      "violations": 0
+    },
+    {
+      "env": "rooms_10_gap6",
+      "map": "map_4",
+      "checked": 878,
+      "violations": 1
+    },
+    {
+      "env": "rooms_20",
+      "map": "map_0",
+      "checked": 877,
+      "violations": 0
+    },
+    {
+      "env": "rooms_20",
+      "map": "map_1",
+      "checked": 874,
+      "violations": 0
+    },
+    {
+      "env": "rooms_20",
+      "map": "map_2",
+      "checked": 874,
+      "violations": 2
+    },
+    {
+      "env": "rooms_20",
+      "map": "map_3",
+      "checked": 878,
+      "violations": 0
+    },
+    {
+      "env": "rooms_20",
+      "map": "map_4",
+      "checked": 877,
+      "violations": 0
+    }
+  ],
+  "violations": [
+    {
+      "env": "blobs_20",
+      "map": "map_0",
+      "scenario": 187,
+      "trial": 0,
+      "method": "fconnect+independent",
+      "problems": [
+        "robots 2 5: 0.574 m apart but no zone"
+      ]
+    },
+    {
+      "env": "blobs_20",
+      "map": "map_0",
+      "scenario": 187,
+      "trial": 0,
+      "method": "fconnect+reserve",
+      "problems": [
+        "robots 2 5: 0.574 m apart but no zone"
+      ]
+    },
+    {
+      "env": "blobs_20",
+      "map": "map_2",
+      "scenario": 188,
+      "trial": 0,
+      "method": "connect+independent",
+      "problems": [
+        "robots 2 5: 0.575 m apart but no zone"
+      ]
+    },
+    {
+      "env": "blobs_20",
+      "map": "map_2",
+      "scenario": 188,
+      "trial": 0,
+      "method": "connect+reserve",
+      "problems": [
+        "robots 2 5: 0.575 m apart but no zone"
+      ]
+    },
+    {
+      "env": "blobs_40",
+      "map": "map_4",
+      "scenario": 34,
+      "trial": 0,
+      "method": "fconnect+independent",
+      "problems": [
+        "robots 4 7: 0.586 m apart but no zone"
+      ]
+    },
+    {
+      "env": "flappy_10",
+      "map": "map_2",
+      "scenario": 38,
+      "trial": 0,
+      "method": "fconnect+reserve",
+      "problems": [
+        "robots 10 12: 0.582 m apart but no zone"
+      ]
+    },
+    {
+      "env": "flappy_10_gap4",
+      "map": "map_1",
+      "scenario": 38,
+      "trial": 0,
+      "method": "fconnect+reserve",
+      "problems": [
+        "robots 4 12: 0.565 m apart but no zone"
+      ]
+    },
+    {
+      "env": "flappy_10_gap6",
+      "map": "map_0",
+      "scenario": 39,
+      "trial": 0,
+      "method": "fconnect+reserve",
+      "problems": [
+        "robots 1 13: 0.584 m apart but no zone"
+      ]
+    },
+    {
+      "env": "flappy_10_gap6",
+      "map": "map_1",
+      "scenario": 34,
+      "trial": 0,
+      "method": "fconnect+independent",
+      "problems": [
+        "robots 7 14: 0.587 m apart but no zone"
+      ]
+    },
+    {
+      "env": "narrow_10",
+      "map": "map_0",
+      "scenario": 39,
+      "trial": 0,
+      "method": "connect+reserve",
+      "problems": [
+        "robots 13 14: 0.589 m apart but no zone"
+      ]
+    },
+    {
+      "env": "narrow_10",
+      "map": "map_4",
+      "scenario": 193,
+      "trial": 0,
+      "method": "connect+independent",
+      "problems": [
+        "robots 1 11: 0.585 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10",
+      "map": "map_0",
+      "scenario": 191,
+      "trial": 0,
+      "method": "fconnect+independent",
+      "problems": [
+        "robots 3 6: 0.573 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10",
+      "map": "map_2",
+      "scenario": 115,
+      "trial": 0,
+      "method": "fconnect+independent",
+      "problems": [
+        "robots 12 13: 0.577 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10",
+      "map": "map_2",
+      "scenario": 115,
+      "trial": 0,
+      "method": "fconnect+reserve",
+      "problems": [
+        "robots 12 13: 0.577 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10_gap4",
+      "map": "map_1",
+      "scenario": 36,
+      "trial": 0,
+      "method": "fconnect+independent",
+      "problems": [
+        "robots 0 8: 0.587 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10_gap4",
+      "map": "map_1",
+      "scenario": 36,
+      "trial": 0,
+      "method": "fconnect+reserve",
+      "problems": [
+        "robots 0 8: 0.587 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10_gap4",
+      "map": "map_2",
+      "scenario": 185,
+      "trial": 0,
+      "method": "connect+independent",
+      "problems": [
+        "robots 5 7: 0.589 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10_gap4",
+      "map": "map_2",
+      "scenario": 185,
+      "trial": 0,
+      "method": "connect+reserve",
+      "problems": [
+        "robots 5 7: 0.589 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10_gap4",
+      "map": "map_4",
+      "scenario": 197,
+      "trial": 0,
+      "method": "fconnect+independent",
+      "problems": [
+        "robots 10 15: 0.587 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10_gap6",
+      "map": "map_0",
+      "scenario": 63,
+      "trial": 0,
+      "method": "fconnect+reserve",
+      "problems": [
+        "robots 0 1: 0.580 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10_gap6",
+      "map": "map_2",
+      "scenario": 118,
+      "trial": 0,
+      "method": "fconnect+reserve",
+      "problems": [
+        "robots 13 15: 0.578 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_10_gap6",
+      "map": "map_4",
+      "scenario": 109,
+      "trial": 0,
+      "method": "fconnect+reserve",
+      "problems": [
+        "robots 2 5: 0.575 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_20",
+      "map": "map_2",
+      "scenario": 22,
+      "trial": 0,
+      "method": "connect+independent",
+      "problems": [
+        "robots 2 7: 0.568 m apart but no zone"
+      ]
+    },
+    {
+      "env": "rooms_20",
+      "map": "map_2",
+      "scenario": 22,
+      "trial": 0,
+      "method": "connect+reserve",
+      "problems": [
+        "robots 2 7: 0.568 m apart but no zone"
+      ]
+    }
+  ],
+  "skipped_runs": []
+}

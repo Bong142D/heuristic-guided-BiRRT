@@ -472,8 +472,14 @@ Nhận xét (mỗi ô chỉ có 1 bản đồ và 1 lần chạy, nên đây là
 - Giữ giới hạn 5 s / 60 s. Thất bại chỉ tập trung ở 4 bản đồ khó; tăng giới hạn sẽ kéo dài chủ yếu ở chính các bản đồ đó (đã chiếm phần lớn thời gian chạy).
 - Giữ M4 chỉ đến N = 8: với N = 8 nó đã gần như luôn `blocked`, và là phương pháp tốn thời gian nhất.
 - Thiết kế ban đầu (5 bản đồ × 10 kịch bản × 5 lần chạy) gấp 250 lần thăm dò, tức khoảng 16–31 ngày máy với một tiến trình. Giảm còn 1 lần chạy mỗi kịch bản (gấp 50 lần, khoảng 3,6 ngày). Độ biến thiên vẫn đến từ 50 kịch bản khác nhau mỗi ô (môi trường, loại, N).
-- Kiểm tra độc lập (`check_multi_paths.py`) chưa chạy trên dữ liệu thăm dò: với 1425 lần chạy nó mất hơn 10 phút, và đã dừng để không tranh CPU với thí nghiệm đầy đủ. Chạy sau khi thí nghiệm đầy đủ xong.
+- Kiểm tra độc lập (`check_multi_paths.py --every 10`, 1/10 số lần chạy thành công, chạy `nice` song song với thí nghiệm đầy đủ): 122 lần chạy, 0 vi phạm; đường gần vật cản nhất cách 0,50 m (yêu cầu ≥ 0,30 m). Bản kiểm tra đủ (mất hơn 10 phút) chạy sau khi thí nghiệm đầy đủ xong.
 - Khi sinh kịch bản đầy đủ, 240/15.000 kịch bản không sinh được: flappy_10_gap2/map_1 và flappy_10_gap4/map_4 bị bít (vùng lớn nhất chỉ 60% ô trống), nên chỉ có `random_50`, `random_150`. Đúng như đã biết ở mục 3.4.
+
+### Kết quả đầy đủ (16/11/2026)
+
+Đã chạy 75/75 map và chạy lại `blobs_20/map_0` trong 21 phút, giữ máy thức, cùng cấu hình và seed. Lượt cũ bị nhiễu cả thời gian lẫn success; không thể chỉ sửa cột thời gian. Kiểm tra độc lập đủ 53.727 bản ghi planner báo thành công phát hiện **24 bản ghi thiếu vùng xung đột**, không bỏ qua bản ghi nào; clearance nhỏ nhất 0,465 m, đạt yêu cầu 0,30 m. Chưa đạt điều kiện không có vi phạm của mục 1.9.
+
+Bảng M0–M4, CI, năm hình, đối chiếu lượt cũ/mới và định danh toàn bộ vi phạm: [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Bảng chính dùng cùng N = 2,4,8; bản ghi vi phạm được tính là thất bại và loại khỏi thống kê chi phí thành công. Nguyên nhân đã xác minh trên một ca: lấy mẫu đường theo bước 0,1 m cho khoảng cách 0,6023 m trong khi khoảng cách đoạn–đoạn thật là 0,5743 m, làm bỏ sót vùng ở ngưỡng D = 0,6 m.
 
 ---
 
@@ -515,7 +521,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 
 **Mục tiêu:** có N đường và các vùng giao nhau, đo được và tự kiểm tra được đúng sai. Trả lời RQ1–RQ4.
 
-**Đã xong phần hạ tầng và thăm dò.** Lệnh chạy: mục 7 của [HowToRunCode.md](HowToRunCode.md). Thí nghiệm đầy đủ (1.9) đang chạy từ 11/11; xong thì chạy kiểm tra độc lập, phân tích, rồi làm I3 (1.12).
+**Đã chạy đủ 75 bản đồ, kiểm tra và lập báo cáo (16/11).** Lệnh chạy: mục 7 của [HowToRunCode.md](HowToRunCode.md). Kết quả đầy đủ, lượt chạy lại `blobs_20/map_0` và lỗi thiếu vùng xung đột được ghi ở [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Cần xử lý lỗi bộ phát hiện vùng trước khi coi điều kiện kiểm tra độc lập của 1.9 đã đạt, rồi làm I3 (1.12).
 
 **Xong khi:**
 - không nới, không chặn thì single robot chạy như trước: cùng seed cho cùng kết quả, chi phí mỗi vòng không đổi quá mức nhiễu;
@@ -533,7 +539,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 1.6 | Kiểm tra độc lập, phân tích, vẽ hình | 2 ngày | [x] 04/11 | Vẽ bằng `plot_multi_paths.py` thay cho RViz, để dùng được trong báo cáo |
 | 1.7 | Bản đồ khe 2, 4, 6 m | 0.5–1 ngày | [x] 04/11 | Chỉ flappy, rooms (mục 3.4). Lưu ở `dataset_maps_gap.tar.gz` |
 | 1.8 | Chạy thăm dò, chốt giới hạn | 1 ngày | [x] 11/11 | 15/15 môi trường, 1,73 giờ. Giữ 5 s / 60 s, M4 đến N = 8. Kết quả: mục 8, "Kết quả thăm dò" |
-| 1.9 | Thí nghiệm RQ1, RQ2, RQ4 (M0–M4) | khoảng 3,6 ngày máy | [ ] | Bảng chính của báo cáo. Đang chạy từ 11/11 12:06: 5 bản đồ × 10 kịch bản × 1 lần chạy, kết quả ở `~/rrt_results/multi/full/` |
+| 1.9 | Thí nghiệm RQ1, RQ2, RQ4 (M0–M4) | khoảng 3,6 ngày máy | [ ] | 16/11: đã chạy 75/75 map, chạy lại `blobs_20/map_0`; bảng và hình ở [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Kiểm tra độc lập phát hiện thiếu vùng xung đột, nên chưa đạt điều kiện nghiệm thu của mục này |
 | 1.10 | I1: planner biết đường của robot khác, kèm so các cách chọn thứ tự | 3–4 ngày | [ ] | Đóng góp chính |
 | 1.11 | I2: heuristic biết tường | 2 ngày | [ ] | |
 | 1.12 | I3: rút gọn đường | 1 ngày | [ ] | Làm trước vì rẻ, và số vùng hiện rất cao do đường gấp khúc (5.5) |
@@ -568,6 +574,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 04/11/2026 | r = 0.25 m, m = 0.1 m; bỏ narrow_40, flappy_40, rooms_40 | Đo trên 60 bản đồ; mục 3.3 | |
 | 11/11/2026 | Giữ giới hạn 5 s mỗi lần gọi planner, 60 s cho cả N robot; M4 chỉ chạy khi N ≤ 8 | Thăm dò; mục 8, "Kết quả thăm dò" | |
 | 11/11/2026 | Thí nghiệm đầy đủ: 1 lần chạy mỗi kịch bản thay vì 5, giữ 5 bản đồ × 10 kịch bản; chạy một tiến trình, không sửa code để chạy song song | Bản 5 lần chạy cần 16–31 ngày máy; bản này khoảng 3,6 ngày | |
+| 16/11/2026 | Bảng đầy đủ dùng lượt chạy lại `blobs_20/map_0`; giữ nguyên dữ liệu gốc. Các bản ghi vi phạm kiểm tra độc lập tính là thất bại, không đưa vào chi phí thành công | Kiểm tra 53.727 bản ghi phát hiện 24 bản ghi thiếu vùng; [báo cáo](KET_QUA_MULTI_ROBOT.md) | |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
@@ -576,7 +583,8 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 28/10/2026 | Chạy lại sạch (lần 9): 10 môi trường, EBi-RRT trên flappy/rooms, các vòng quét | 4 môi trường của paper: tái hiện mọi kết luận của Table 2. Flappy/rooms: RRT-FConnect chậm hơn RRT-Connect tới 1.9 lần, nhưng giải được nhiều bài nhất ở mật độ 40% | Chốt hướng đa robot |
 | 29/10/2026 | Soạn tài liệu theo hướng lập kế hoạch tĩnh có thứ tự và sự cố | Chờ nhóm chốt | Chốt phạm vi |
 | 04/11/2026 | Chia hai giai đoạn. Làm hạ tầng giai đoạn 1: seed, giới hạn thời gian, giải phóng cây kd, nới và chặn ô, BFS, vùng giao nhau, node, kịch bản, kiểm tra độc lập, phân tích, vẽ, bản đồ khe | Bài thử nhỏ 1500 lần chạy (5 bản đồ, N = 2–8): kiểm tra độc lập 1068 lần thành công, không vi phạm; giữ chỗ đưa số vùng có điểm đầu, đích về 0. Tìm và sửa ba lỗi của chính thiết kế này: BFS 8 hướng, giới hạn 100.000 vòng, tiêu chí đối đầu quá lỏng. Thăm dò mới xong 2/15 môi trường, chưa có kết luận | Chạy nốt thăm dò (1.8) |
-| 11/11/2026 | Chạy nốt thăm dò (1.8); sinh kịch bản đầy đủ; bắt đầu thí nghiệm đầy đủ (1.9) lúc 12:06 | Thăm dò: M0–M3 thành công 88–91%, thất bại dồn vào narrow_20, flappy_10_gap2, blobs_40, rooms_10_gap2; M4 36%, giảm nhanh theo N. Laptop vào Modern Standby nhiều lần trong 12:27–15:07 vì chưa giữ thức (số đo không bị ảnh hưởng, chỉ chậm); giữ thức từ 15:25. blobs_20/map_1 chạy cùng lúc với một lần kiểm tra khác (15:10–15:22), thời gian của bản đồ này có thể hơi nhiễu | Chờ 1.9 xong (khoảng 15/11); chạy `check_multi_paths.py`, `analyze_multi.py`; cân nhắc chạy lại blobs_20/map_1 |
+| 11/11/2026 | Chạy nốt thăm dò (1.8); sinh kịch bản đầy đủ; bắt đầu thí nghiệm đầy đủ (1.9) lúc 12:06 | Thăm dò: M0–M3 thành công 88–91%, thất bại dồn vào narrow_20, flappy_10_gap2, blobs_40, rooms_10_gap2; M4 36%, giảm nhanh theo N. Laptop vào Modern Standby nhiều lần trong 12:27–15:07 vì chưa giữ thức (khi đó tưởng chỉ chậm; đính chính 16/11: lượt chạy lại cho thấy cả thời gian lẫn success bị nhiễu); giữ thức từ 15:25. blobs_20/map_1 chạy cùng lúc với một lần kiểm tra khác (15:10–15:22), thời gian của bản đồ này có thể hơi nhiễu | Chờ 1.9 xong (khoảng 15/11); chạy `check_multi_paths.py`, `analyze_multi.py`; cân nhắc chạy lại blobs_20/map_1 |
+| 16/11/2026 | Đọc log 75/75 map; chạy lại `blobs_20/map_0` trong 21 phút; kiểm tra toàn bộ, lập bảng M0–M4 và năm hình | 53.727 bản ghi được kiểm tra, 24 bản ghi thiếu vùng, không thiếu đường; clearance nhỏ nhất 0,465 m. Bảng tính success sau kiểm tra. [Kết quả và chẩn đoán](KET_QUA_MULTI_ROBOT.md) | Sửa bỏ sót vùng do lấy mẫu, kiểm thử hồi quy và tái tính vùng trên đường đã lưu; sau đó I3 |
 
 ---
 

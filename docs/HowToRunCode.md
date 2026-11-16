@@ -146,7 +146,7 @@ python3 analyze_results.py ~/rrt_results/full --extra ~/rrt_results/full_ebi
 ```
 Cột `vs RRT-Connect` là thời gian chia cho thời gian của RRT-Connect trong cùng lần chạy. Nên so cột này thay vì số ms, vì tốc độ máy laptop thay đổi theo thời điểm. Riêng dòng `(extra)` là thuật toán gộp từ lượt khác: cột này được quy đổi qua RRT-FConnect, thuật toán có mặt ở mọi lượt. Tỉ lệ này vẫn có sai số ngẫu nhiên: khoảng ±10–15% với 10 lần mỗi cặp, và tới ±47% với 3 lần mỗi cặp (mục "Nhiễu thời gian" của [KET_QUA_REPRODUCE.md](KET_QUA_REPRODUCE.md)).
 
-Khi chạy dài: cắm sạc, không gập máy, và để Windows không ngủ. Trên laptop có Modern Standby, màn hình tự tắt cũng làm máy ngủ và WSL dừng chạy. Thời gian đo không bị sai (đồng hồ đơn điệu không đếm lúc máy ảo dừng), nhưng thí nghiệm bị trễ. Vì vậy nên vào Settings → System → Power & battery → Screen and sleep, đặt mục tắt màn hình khi cắm sạc thành Never.
+Khi chạy dài: cắm sạc, không gập máy, và để Windows không ngủ. Trên laptop có Modern Standby, màn hình tự tắt cũng làm máy ngủ và WSL dừng chạy. Đồng hồ đơn điệu tránh nhảy giờ nhưng **không bảo đảm lượt chạy bị ngủ máy vẫn dùng được**: chạy lại `blobs_20/map_0` ngày 16/11 cho thấy cả thời gian lẫn success của lượt cũ bị nhiễu ([đối chiếu](KET_QUA_MULTI_ROBOT.md#chạy-lại-blobs_20map_0)). Vì vậy nên vào Settings → System → Power & battery → Screen and sleep, đặt mục tắt màn hình khi cắm sạc thành Never; lượt bị gián đoạn thì kiểm tra và chạy lại map bị ảnh hưởng.
 
 ## 6. Reproduce kết quả của nhóm
 
@@ -217,8 +217,29 @@ nohup python3 -u run_multi_experiments.py --scenarios $F/scenarios --maps 5 --tr
   --time-limit-call 5 --time-limit-total 60 --out $F/results > $F/run.log 2>&1 &
 ```
 - Danh sách `--envs` mặc định của `generate_multi_scenarios.py` không có các biến thể khe, nên phải ghi rõ.
-- **Giữ máy thức suốt lúc chạy.** Laptop Modern Standby tự ngủ khi màn hình tắt, và WSL đứng theo (số đo không hỏng vì đo bằng đồng hồ đơn điệu, nhưng thí nghiệm dừng). Cách giữ: một cửa sổ PowerShell gọi `SetThreadExecutionState(0x80000003)` (giữ cả màn hình) rồi chạy một lệnh `wsl` chờ đến khi `run_multi_experiments.py` kết thúc. Cửa sổ đó cũng giữ cho distro WSL không bị tắt. Hoặc đặt "Turn my screen off" khi cắm sạc thành Never.
+- **Giữ máy thức suốt lúc chạy.** Laptop Modern Standby tự ngủ khi màn hình tắt, và WSL đứng theo; cả thời gian lẫn success có thể bị nhiễu dù planner dùng đồng hồ đơn điệu. Cách giữ: một cửa sổ PowerShell gọi `SetThreadExecutionState(0x80000003)` (giữ cả màn hình) rồi chạy một lệnh `wsl` chờ đến khi `run_multi_experiments.py` kết thúc. Cửa sổ đó cũng giữ cho distro WSL không bị tắt. Hoặc đặt "Turn my screen off" khi cắm sạc thành Never.
 - Bị ngắt (khởi động lại máy, ...) thì chạy lại đúng lệnh trên: bản đồ đã xong được bỏ qua, bản đồ đang chạy dở chạy lại từ đầu (kết quả chỉ ghi khi xong cả bản đồ).
+
+**Kiểm tra và tổng hợp đợt 75 map (16/11).** Kết quả và các lỗi kiểm tra: [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Tập `analysis/results` trên máy này chọn 74 kết quả gốc cùng bản chạy lại `blobs_20/map_0`, qua các liên kết; không ghi đè dữ liệu gốc. Dùng bản repo có các script báo cáo mới, chạy trong WSL:
+
+```bash
+cd /mnt/c/Users/Bong/heuristic-guided-BiRRT
+F=~/rrt_results/multi/full
+mkdir -p build/multi_report
+g++ -O3 -std=c++11 -shared -fPIC multi_check_native.cpp -o build/multi_report/multi_check_native.so
+python3 validate_multi_check_native.py --library build/multi_report/multi_check_native.so \
+  --results $F/analysis/results --scenarios $F/scenarios
+python3 check_multi_paths.py $F/analysis/results --scenarios $F/scenarios \
+  --native-library build/multi_report/multi_check_native.so --progress \
+  --report-json docs/data/multi_full/check_full.json
+python3 report_multi_results.py $F/analysis/results --out docs/data/multi_full \
+  --validation-report docs/data/multi_full/check_full.json
+```
+
+- `check_multi_paths.py` trả mã 1 khi phát hiện vi phạm; JSON vẫn ghi đầy đủ tất cả bản ghi vi phạm. Không đổi dung sai để làm mất lỗi. Bộ tăng tốc là tùy chọn; bỏ `--native-library` để dùng hình học NumPy gốc.
+- `report_multi_results.py` kiểm tra đủ 75 map, đúng tập kịch bản/phương pháp, không trùng bản ghi và đúng seed. Khi có `--validation-report`, những bản ghi vi phạm hoặc thiếu đường được tính là thất bại `independent_check` và không đưa vào chi phí thành công.
+- Đầu ra: `tables.md`, `summary.json` (có SHA-256 dữ liệu, bản đồ, kịch bản và mã nguồn) và năm hình trong `figures/`. CI bootstrap theo kịch bản, 2.000 mẫu, seed cố định; tỉ lệ chi phí chỉ ghép các ca cả hai phương pháp thành công.
+- Dữ liệu thô 75 map đã được lưu không mất dữ liệu trong Git: [hướng dẫn kiểm tra/khôi phục](data/multi_full/README.md). Sau khi clone: `python3 archive_multi_results.py restore --out restored_multi_full`; cả kết quả, bản đồ, kịch bản và log được khôi phục cùng SHA-256 gốc.
 
 ## Lỗi thường gặp
 

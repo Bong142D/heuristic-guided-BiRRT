@@ -1,0 +1,96 @@
+blobs_10/map_0: checked 933, violations 0, skipped 0
+blobs_10/map_1: checked 1866, violations 0, skipped 0
+blobs_10/map_2: checked 2796, violations 0, skipped 0
+blobs_10/map_3: checked 3728, violations 0, skipped 0
+blobs_10/map_4: checked 4660, violations 0, skipped 0
+blobs_20/map_0: checked 5573, violations 2, skipped 0
+blobs_20/map_1: checked 6485, violations 2, skipped 0
+blobs_20/map_2: checked 7400, violations 4, skipped 0
+blobs_20/map_3: checked 8318, violations 4, skipped 0
+blobs_20/map_4: checked 9225, violations 4, skipped 0
+blobs_40/map_0: checked 9800, violations 4, skipped 0
+blobs_40/map_1: checked 9959, violations 4, skipped 0
+blobs_40/map_2: checked 10298, violations 4, skipped 0
+blobs_40/map_3: checked 10483, violations 4, skipped 0
+blobs_40/map_4: checked 10817, violations 5, skipped 0
+flappy_10/map_0: checked 11641, violations 5, skipped 0
+flappy_10/map_1: checked 12458, violations 5, skipped 0
+flappy_10/map_2: checked 13281, violations 6, skipped 0
+flappy_10/map_3: checked 14112, violations 6, skipped 0
+flappy_10/map_4: checked 14933, violations 6, skipped 0
+flappy_10_gap2/map_0: checked 15375, violations 6, skipped 0
+flappy_10_gap2/map_1: checked 15684, violations 6, skipped 0
+flappy_10_gap2/map_2: checked 16039, violations 6, skipped 0
+flappy_10_gap2/map_3: checked 16315, violations 6, skipped 0
+flappy_10_gap2/map_4: checked 16651, violations 6, skipped 0
+flappy_10_gap4/map_0: checked 17458, violations 6, skipped 0
+flappy_10_gap4/map_1: checked 18265, violations 7, skipped 0
+flappy_10_gap4/map_2: checked 19071, violations 7, skipped 0
+flappy_10_gap4/map_3: checked 19875, violations 7, skipped 0
+flappy_10_gap4/map_4: checked 20212, violations 7, skipped 0
+flappy_10_gap6/map_0: checked 21030, violations 8, skipped 0
+flappy_10_gap6/map_1: checked 21840, violations 9, skipped 0
+flappy_10_gap6/map_2: checked 22647, violations 9, skipped 0
+flappy_10_gap6/map_3: checked 23481, violations 9, skipped 0
+flappy_10_gap6/map_4: checked 24291, violations 9, skipped 0
+flappy_20/map_0: checked 25094, violations 9, skipped 0
+flappy_20/map_1: checked 25830, violations 9, skipped 0
+flappy_20/map_2: checked 26455, violations 9, skipped 0
+flappy_20/map_3: checked 27202, violations 9, skipped 0
+flappy_20/map_4: checked 27876, violations 9, skipped 0
+narrow_10/map_0: checked 28705, violations 10, skipped 0
+narrow_10/map_1: checked 29532, violations 10, skipped 0
+narrow_10/map_2: checked 30359, violations 10, skipped 0
+narrow_10/map_3: checked 31186, violations 10, skipped 0
+narrow_10/map_4: checked 32009, violations 11, skipped 0
+narrow_20/map_0: checked 32370, violations 11, skipped 0
+narrow_20/map_1: checked 32408, violations 11, skipped 0
+narrow_20/map_2: checked 33197, violations 11, skipped 0
+narrow_20/map_3: checked 33829, violations 11, skipped 0
+narrow_20/map_4: checked 33894, violations 11, skipped 0
+rooms_10/map_0: checked 34809, violations 12, skipped 0
+rooms_10/map_1: checked 35726, violations 12, skipped 0
+rooms_10/map_2: checked 36645, violations 14, skipped 0
+rooms_10/map_3: checked 37558, violations 14, skipped 0
+rooms_10/map_4: checked 38474, violations 14, skipped 0
+rooms_10_gap2/map_0: checked 39167, violations 14, skipped 0
+rooms_10_gap2/map_1: checked 39505, violations 14, skipped 0
+rooms_10_gap2/map_2: checked 39978, violations 14, skipped 0
+rooms_10_gap2/map_3: checked 40236, violations 14, skipped 0
+rooms_10_gap2/map_4: checked 40591, violations 14, skipped 0
+rooms_10_gap4/map_0: checked 41464, violations 14, skipped 0
+rooms_10_gap4/map_1: checked 42335, violations 16, skipped 0
+rooms_10_gap4/map_2: checked 43211, violations 18, skipped 0
+rooms_10_gap4/map_3: checked 44086, violations 18, skipped 0
+rooms_10_gap4/map_4: checked 44952, violations 19, skipped 0
+rooms_10_gap6/map_0: checked 45832, violations 20, skipped 0
+rooms_10_gap6/map_1: checked 46714, violations 20, skipped 0
+rooms_10_gap6/map_2: checked 47593, violations 21, skipped 0
+rooms_10_gap6/map_3: checked 48469, violations 21, skipped 0
+rooms_10_gap6/map_4: checked 49347, violations 22, skipped 0
+rooms_20/map_0: checked 50224, violations 22, skipped 0
+rooms_20/map_1: checked 51098, violations 22, skipped 0
+rooms_20/map_2: checked 51972, violations 24, skipped 0
+rooms_20/map_3: checked 52850, violations 24, skipped 0
+rooms_20/map_4: checked 53727, violations 24, skipped 0
+  blobs_20/map_0 scenario 187 trial 0 fconnect+independent: robots 2 5: 0.574 m apart but no zone
+  blobs_20/map_0 scenario 187 trial 0 fconnect+reserve: robots 2 5: 0.574 m apart but no zone
+  blobs_20/map_2 scenario 188 trial 0 connect+independent: robots 2 5: 0.575 m apart but no zone
+  blobs_20/map_2 scenario 188 trial 0 connect+reserve: robots 2 5: 0.575 m apart but no zone
+  blobs_40/map_4 scenario 34 trial 0 fconnect+independent: robots 4 7: 0.586 m apart but no zone
+  flappy_10/map_2 scenario 38 trial 0 fconnect+reserve: robots 10 12: 0.582 m apart but no zone
+  flappy_10_gap4/map_1 scenario 38 trial 0 fconnect+reserve: robots 4 12: 0.565 m apart but no zone
+  flappy_10_gap6/map_0 scenario 39 trial 0 fconnect+reserve: robots 1 13: 0.584 m apart but no zone
+  flappy_10_gap6/map_1 scenario 34 trial 0 fconnect+independent: robots 7 14: 0.587 m apart but no zone
+  narrow_10/map_0 scenario 39 trial 0 connect+reserve: robots 13 14: 0.589 m apart but no zone
+  narrow_10/map_4 scenario 193 trial 0 connect+independent: robots 1 11: 0.585 m apart but no zone
+  rooms_10/map_0 scenario 191 trial 0 fconnect+independent: robots 3 6: 0.573 m apart but no zone
+  rooms_10/map_2 scenario 115 trial 0 fconnect+independent: robots 12 13: 0.577 m apart but no zone
+  rooms_10/map_2 scenario 115 trial 0 fconnect+reserve: robots 12 13: 0.577 m apart but no zone
+  rooms_10_gap4/map_1 scenario 36 trial 0 fconnect+independent: robots 0 8: 0.587 m apart but no zone
+  rooms_10_gap4/map_1 scenario 36 trial 0 fconnect+reserve: robots 0 8: 0.587 m apart but no zone
+  rooms_10_gap4/map_2 scenario 185 trial 0 connect+independent: robots 5 7: 0.589 m apart but no zone
+  rooms_10_gap4/map_2 scenario 185 trial 0 connect+reserve: robots 5 7: 0.589 m apart but no zone
+  rooms_10_gap4/map_4 scenario 197 trial 0 fconnect+independent: robots 10 15: 0.587 m apart but no zone
+  rooms_10_gap6/map_0 scenario 63 trial 0 fconnect+reserve: robots 0 1: 0.580 m apart but no zone
+checked 53727 runs, 24 with violations, 0 skipped because their paths were not saved; closest approach to an obstacle 0.465 m

@@ -1,0 +1,145 @@
+# Kết quả thí nghiệm đa robot M0–M4
+
+Đợt đầy đủ bắt đầu ngày 11/11/2026, hoàn tất 75 bản đồ vào ngày 16/11/2026. Phần tổng hợp ngày 16/11 chạy lại `blobs_20/map_0`, kiểm tra độc lập đường đi và tạo các bảng, hình dưới đây.
+
+**Kết quả chính:** M1 giảm 10,3% thời gian tìm đường và 2,1% độ dài so với M0 trên các ca ghép cặp, nhưng tỉ lệ chồng chéo tăng 10,1%. M3 loại hết vùng chứa điểm đầu/đích với chi phí search+BFS tăng khoảng 1,5% so với M1. M4 đạt 33,52% trên N ≤ 8; trên các ca cùng thành công với M3, tìm đường tốn 5,63 lần và đường dài hơn 9,9%. Kiểm tra độc lập phát hiện **24 bản ghi thiếu vùng xung đột trong 53.727 bản ghi được kiểm tra**; các bản ghi đó tính là thất bại trong bảng.
+
+## Thiết lập và cách đọc số liệu
+
+- 15 môi trường × 5 bản đồ; N = 2, 4, 8, 16; năm loại kịch bản: `random_50`, `random_150`, `parallel`, `crossing`, `swap`.
+- Mỗi (bản đồ, loại, N) dự kiến 10 kịch bản, mỗi kịch bản một lần chạy. Hai bản đồ bị chia cắt chỉ sinh được hai loại ngẫu nhiên: `flappy_10_gap2/map_1` và `flappy_10_gap4/map_4`. Mẫu số thực tế được ghi trong bảng.
+- Robot bán kính 0,25 m, lề 0,10 m; D = 0,60 m. Giới hạn mỗi lần gọi planner 5 s, ngưỡng tổng `search_time` 60 s. Đây là giới hạn kiểm tra theo vòng: M0–M3 kiểm tra trước khi lập robot tiếp theo; M4 kiểm tra sau cả lần thử thứ tự. Vì vậy tổng có thể vượt 60 s, và ngưỡng này không gồm `map_time`/`zone_time`. M4 chỉ chạy với N ≤ 8.
+- Cấu hình `paper_table1_final.json`, seed gốc 1. Các phương pháp chạy xen kẽ trên cùng kịch bản. Thời gian tìm đường là `search_time`; thời gian chặn ô/BFS (`map_time`) và tính vùng (`zone_time`) được ghi riêng.
+
+| Mã | Phương pháp | Tên trong dữ liệu |
+|---|---|---|
+| M0 | RRT-Connect độc lập | `connect+independent` |
+| M1 | RRT-FConnect độc lập | `fconnect+independent` |
+| M2 | RRT-Connect + giữ chỗ điểm đầu, đích | `connect+reserve` |
+| M3 | RRT-FConnect + giữ chỗ điểm đầu, đích | `fconnect+reserve` |
+| M4 | RRT-FConnect, đường tách hẳn nhau | `fconnect+separated` |
+
+**Quy ước thống kê.** Thành công trong bảng tổng hợp là planner báo thành công **và không bị bộ kiểm tra độc lập phát hiện vi phạm**; bản ghi vi phạm được tính là thất bại `independent_check`, không sửa dữ liệu gốc. Chi phí báo cáo bằng trung vị [Q1; Q3] trên các ca thành công; thời gian trên mọi lần chạy được ghi thêm trong bảng số liệu. Tỉ lệ ghép cặp là tổng chỉ số ở tử chia tổng ở mẫu trên đúng các (bản đồ, kịch bản, trial) mà cả hai phương pháp thành công. Vì vậy không suy ra tỉ lệ ghép cặp từ hai trung vị tính trên những tập khác nhau. Tỉ lệ dưới 1 nghĩa là giảm chi phí.
+
+Khoảng tin cậy 95% dùng bootstrap 2.000 lần theo kịch bản, seed 20261116. Mỗi kịch bản có một trial. Khoảng tin cậy này mô tả biến thiên giữa kịch bản **trên 75 bản đồ cố định**; không phải khoảng tin cậy cho mọi bản đồ mới. Các loại kịch bản không được cân lại trọng số để bù phần không sinh được trên hai bản đồ bị chia cắt.
+
+**Giới hạn phạm vi.** Đây là kết quả hình học của giai đoạn 1. Thành công của M0–M3 chưa đảm bảo các robot thực thi đồng thời mà không va chạm; việc phối hợp thời gian thuộc giai đoạn 2.
+
+## Chạy lại `blobs_20/map_0`
+
+Ngày 16/11, chạy lại từ 10:18 đến 10:39, mất 1.256 s (khoảng 21 phút), cùng cấu hình, seed và đủ 950 bản ghi như lần cũ. Windows được giữ thức cả máy lẫn màn hình; không chạy kiểm tra nặng đồng thời với planner. Chênh lệch tốc độ MONOTONIC so với RAW trước khi chạy là −0,000103%.
+
+| Phương pháp | Planner báo thành công cũ | Planner báo thành công mới | Tổng search cũ → mới (s, mọi lần chạy) |
+|---|---|---|---|
+| M0 | 168/200 | 200/200 | 857,0 → 61,0 |
+| M1 | 187/200 | 199/200 | 544,0 → 48,7 |
+| M2 | 170/200 | 200/200 | 826,3 → 62,9 |
+| M3 | 184/200 | 200/200 | 497,9 → 48,5 |
+| M4 | 102/150 | 114/150 | 2.281,4 → 1.009,7 |
+
+**Nhiễu ảnh hưởng cả thời gian lẫn success.** Lần cũ có một lần gọi planner ghi tới 64,38 s dù giới hạn là 5 s; lần mới lớn nhất 5,003 s. Có 138 bản ghi thay đổi success hoặc số vòng lặp; vì planner dừng theo thời gian, cùng seed không buộc kết quả giống nhau khi lượt cũ bị gián đoạn. Không sửa riêng cột thời gian: tập tổng hợp dùng toàn bộ lượt mới, rồi loại khỏi tập thành công những bản ghi vi phạm kiểm tra độc lập.
+
+Riêng lượt mới: kiểm tra đủ 913 bản ghi planner báo thành công, có 2 vi phạm, không bỏ qua bản ghi nào. Hai vi phạm đều ở `swap`, N = 8, scenario 187, cặp robot (2,5), lần lượt M1 và M3: khoảng cách thật 0,574 m < D nhưng không có vùng tương ứng. Bản NumPy gốc xác nhận cùng lỗi, nên đây không phải sai khác do bộ tăng tốc. Theo tiêu chí đã kiểm tra, M1 còn 198/200 và M3 còn 199/200; các dòng khác của bảng cũ/mới không đổi. Khoảng cách tới vật cản nhỏ nhất trên lượt mới là 0,487 m, đạt yêu cầu ≥ 0,30 m. [Log kiểm tra lượt chạy lại](data/multi_full/check_rerun.txt).
+
+Bản cũ được giữ ở `~/rrt_results/multi/full/rerun_blobs20_map0/archive/map_0_result.json` trong WSL; bản mới ban đầu ghi ở `rerun_blobs20_map0/results/blobs_20/`. [Đối chiếu cũ/mới và SHA-256](data/multi_full/rerun_comparison.json) ghi đầy đủ mẫu số, tổng thời gian, cực đại và các bản ghi thay đổi.
+
+Tập đầu vào báo cáo ở `~/rrt_results/multi/full/analysis/results/` là các liên kết tới 74 kết quả cũ và lượt chạy lại map trên; kịch bản vẫn dùng bản đầy đủ ban đầu. Không ghi đè các file kết quả gốc.
+
+## Kiểm tra độc lập và lỗi lấy mẫu vùng
+
+Bộ kiểm tra dùng bản đồ gốc, các đường XY đã lưu và hình học riêng: kiểm tra đầu/đích, độ dài, clearance tới ô vật cản, cặp đường gần nhau phải có vùng, giữ chỗ điểm đầu/đích và khoảng cách giữa các đường của M4. Đây là kiểm tra theo **cặp có vùng hay không**, chưa chứng minh mọi thành phần và mọi biên độ dài cung của từng vùng đều chính xác.
+
+Để xử lý đủ dữ liệu, hai phép đo khoảng cách được tăng tốc bằng [multi_check_native.cpp](../multi_check_native.cpp), không dùng mã planner. Trước khi dùng, đối chiếu với NumPy gốc trên 304 cặp đường (có cắt nhau, thẳng hàng, tiếp xúc, đoạn suy biến), 105 ca clearance và 273 bản ghi thực từ đủ 15 môi trường: cùng danh sách vi phạm, khoảng cách khớp với dung sai 1e−10. [Log đối chiếu](data/multi_full/native_validation.txt). Hai vi phạm mới trên lượt chạy lại cũng được xác nhận riêng bằng NumPy.
+
+**Lỗi đã xác định:** `findConflictZones` so các điểm lấy mẫu theo độ dài cung với bước 0,1 m. Ở cặp (2,5) của scenario 187, khoảng cách thật giữa các đoạn là 0,574303 m, trong khi khoảng cách nhỏ nhất giữa các mẫu là 0,602274 m. Vì vậy phép so với D = 0,6 m bỏ sót vùng. Ước lượng sai số khoảng 2 mm ghi trong comment hiện tại không bảo đảm cho đường gấp khúc này. [Chẩn đoán số](data/multi_full/zone_sampling_diagnostic.json).
+
+**Việc cần sửa sau báo cáo này:** kiểm tra khoảng cách đoạn–đoạn ở bước phát hiện vùng, hoặc bổ sung bước kiểm tra bảo đảm không bỏ sót gần ngưỡng; thêm hồi quy cho ca trên. Sau đó tái tính vùng và đo lại `zone_time` trên các đường đã lưu. Chưa thể dùng việc kiểm tra lấy mẫu trước đây để kết luận bộ phát hiện vùng đã đạt trên toàn bộ dữ liệu.
+
+<!-- GENERATED RESULTS START -->
+
+## Kết quả kiểm tra toàn bộ
+
+Đã kiểm tra đủ **75 map**, **53,727 bản ghi planner báo thành công**; **24 bản ghi vi phạm**, **0 bản ghi thiếu đường đã lưu**. Khoảng cách tới vật cản nhỏ nhất **0.465 m**, yêu cầu ≥ 0,30 m. Báo cáo kiểm tra trả mã 1 vì có vi phạm; không đánh dấu kiểm tra đầy đủ đã đạt.
+
+[Log kiểm tra đầy đủ](data/multi_full/check_full.txt) · [Toàn bộ định danh và mô tả vi phạm](data/multi_full/check_full.json).
+
+| Mã | Planner báo thành công | Bị loại do kiểm tra độc lập | Đạt sau kiểm tra |
+|---|---|---|---|
+| M0 | 12433/14760 | 4 | 12429/14760 (84.21%) |
+| M1 | 12599/14760 | 7 | 12592/14760 (85.31%) |
+| M2 | 12416/14760 | 4 | 12412/14760 (84.09%) |
+| M3 | 12568/14760 | 9 | 12559/14760 (85.09%) |
+| M4 | 3711/11070 | 0 | 3711/11070 (33.52%) |
+
+Các phát hiện (đếm thông báo, một bản ghi có thể có nhiều thông báo): thiếu vùng cho cặp đường gần nhau: 24.
+
+## Bảng chính: cùng tập N = 2, 4, 8
+
+Mỗi phương pháp có cùng mẫu số; chi phí là trung vị [Q1; Q3] trên các ca đạt kiểm tra. Success có CI 95%.
+
+| Mã | Thành công (CI 95%) | Tổng độ dài m | Số vùng | Chồng chéo % | Search ms |
+|---|---|---|---|---|---|
+| M0 | 9565/11070 = 86.40% [85.77%; 87.06%] | 1196.2 [700.8; 2072.0] | 20.0 [5.0; 72.0] | 11.0 [3.6; 23.8] | 421.9 [120.4; 1352.6] |
+| M1 | 9712/11070 = 87.73% [87.10%; 88.32%] | 1183.2 [705.4; 2021.9] | 17.0 [4.0; 68.0] | 12.7 [3.4; 29.2] | 353.1 [103.8; 1185.1] |
+| M2 | 9569/11070 = 86.44% [85.80%; 87.06%] | 1195.2 [700.5; 2070.5] | 19.0 [5.0; 72.0] | 10.9 [3.5; 23.5] | 422.1 [117.3; 1347.2] |
+| M3 | 9684/11070 = 87.48% [86.89%; 88.09%] | 1178.4 [704.3; 2018.1] | 17.0 [4.0; 66.0] | 12.5 [3.4; 28.9] | 352.8 [100.7; 1179.6] |
+| M4 | 3711/11070 = 33.52% [32.67%; 34.39%] | 687.8 [518.7; 1044.8] | 0.0 [0.0; 0.0] | 0.0 [0.0; 0.0] | 353.7 [77.4; 1458.6] |
+
+## So sánh ghép cặp
+
+M1/M0, M3/M1, M3/M2 gồm N = 2–16; M4/M3 chỉ N ≤ 8. Tất cả chỉ dùng các ca cả hai đạt kiểm tra. Search+map gồm tìm đường và chặn ô/BFS, chưa gồm tính vùng hay ghi file.
+
+| So sánh | Ca chung | Search (CI 95%) | Search+map (CI 95%) | Độ dài (CI 95%) | Số vùng (CI 95%) | Chồng chéo (CI 95%) |
+|---|---|---|---|---|---|---|
+| M1/M0 | 11949 | 0.897 [0.884; 0.910] | 0.897 [0.884; 0.910] | 0.979 [0.978; 0.981] | 0.911 [0.905; 0.916] | 1.101 [1.096; 1.106] |
+| M3/M1 | 12260 | 1.013 [1.004; 1.022] | 1.015 [1.006; 1.025] | 1.001 [1.000; 1.002] | 0.999 [0.996; 1.001] | 0.994 [0.992; 0.996] |
+| M3/M2 | 11903 | 0.899 [0.886; 0.913] | 0.900 [0.887; 0.913] | 0.980 [0.978; 0.981] | 0.908 [0.903; 0.914] | 1.104 [1.098; 1.109] |
+| M4/M3 | 3663 | 5.625 [5.118; 6.159] | 5.570 [5.073; 6.093] | 1.099 [1.092; 1.106] | 0.000 [0.000; 0.000] | 0.000 [0.000; 0.000] |
+
+## Ảnh hưởng của số robot và độ rộng khe
+
+| N | M3 đạt kiểm tra | M4 đạt kiểm tra |
+|---|---|---|
+| 2 | 3394/3690 (91.98%) | 2191/3690 (59.38%) |
+| 4 | 3221/3690 (87.29%) | 1134/3690 (30.73%) |
+| 8 | 3069/3690 (83.17%) | 386/3690 (10.46%) |
+| 16 | 2875/3690 (77.91%) | không chạy |
+
+Chi phí và số vùng trong các hình chỉ tính trên các ca thành công, nên có ảnh hưởng của việc các ca khó thất bại. Không suy ra một định luật N² chỉ từ các đường trung vị. Hai biến thể khe bị chia cắt có ít loại kịch bản hơn; đường tổng hợp theo khe không phải so sánh với thành phần kịch bản hoàn toàn giống nhau.
+
+![Tỉ lệ thành công đã kiểm tra theo môi trường](data/multi_full/figures/success_by_env.png)
+
+*M0–M3 có N = 2–16; M4 chỉ N = 2–8. Dùng bảng chính khi cần cùng tập N.*
+
+![Chỉ số theo số robot](data/multi_full/figures/metrics_by_n.png)
+
+*Dải màu của chi phí là IQR trên các ca đạt kiểm tra.*
+
+![Tỉ lệ chi phí ghép cặp theo môi trường](data/multi_full/figures/paired_ratios.png)
+
+*Thanh ngang là CI bootstrap 95%; đường dọc là tỉ lệ 1.*
+
+![Ảnh hưởng độ rộng khe](data/multi_full/figures/gap_width.png)
+
+![Cùng một kịch bản ở cả năm phương pháp](data/multi_full/figures/example_paths.png)
+
+*Ví dụ chọn trong các kịch bản mà cả năm phương pháp đạt kiểm tra, chỉ để minh họa; không dùng ví dụ này để kết luận hơn kém.*
+
+## Dữ liệu và tái lập
+
+- Tổng cộng **14,760 kịch bản**, **70,110 bản ghi**, 75 map, 15 môi trường. Đã kiểm tra đúng tập (map, scenario, trial, method), không trùng bản ghi, đúng seed và giới hạn N của M4.
+- [Bảng tổng hợp và so sánh theo môi trường/N](data/multi_full/tables.md); [bảng theo đủ năm loại kịch bản](data/multi_full/tables_by_kind.md).
+- [Số liệu JSON và manifest SHA-256](data/multi_full/summary.json): kết quả, kịch bản, bản đồ, nguồn planner, binary và script tổng hợp. [Dữ liệu thô đầy đủ trong Git](data/multi_full/README.md#dữ-liệu-thô-giữ-nguyên-từng-byte) được nén không mất dữ liệu; giải nén khôi phục nguyên từng byte của 75 kết quả và các đầu vào/log/snapshot đi kèm.
+- Lệnh kiểm tra, đối chiếu tăng tốc và tạo lại bảng/hình: mục 7 của [HowToRunCode.md](HowToRunCode.md#7-multi-robot-path-planning-trên-bản-đồ-tĩnh).
+
+**Giới hạn còn lại:** `blobs_20/map_1` từng chạy đồng thời với một lượt kiểm tra trong 15:10–15:22 ngày 11/11, theo nhật ký cũ; lượt này chưa chạy lại trong công việc hiện tại. Cần thận trọng với chênh lệch thời gian nhỏ. CI trên đây mô tả biến thiên giữa kịch bản, không bao quát hoàn toàn nhiễu phần cứng hay hệ thống.
+
+<!-- GENERATED RESULTS END -->
+
+## Trả lời RQ1, RQ2 và RQ4
+
+**RQ1 — RRT-FConnect so với RRT-Connect.** Trên 11.949 ca cả M1 và M0 đạt kiểm tra, tỉ lệ search là 0,897 [0,884; 0,910], độ dài 0,979 [0,978; 0,981]. Lợi ích phụ thuộc môi trường: search nhanh hơn rõ ở blobs_20, narrow_10/20, các khe 2/4 m và rooms_20; chậm hơn ở flappy_10 (1,140 lần) và flappy_20 (1,046 lần). Trên blobs_40 và flappy_20, success của M1 thấp hơn M0. Số vùng giảm 8,9% khi gộp các ca chung, nhưng phần độ dài nằm trong vùng **tăng 10,1%**: ít vùng hơn không đồng nghĩa ít chồng chéo hơn. Giả thuyết RQ1 chỉ được hỗ trợ một phần.
+
+**RQ2 — Giữ chỗ điểm đầu/đích.** Trong các ca đạt kiểm tra, M1 có 5.013 ca chứa vùng liên quan điểm đầu/đích; M3 có 0. Không lần nào phải bỏ giữ chỗ vì chặn lối (`reserve_dropped = 0`). Trên 12.260 ca M3 và M1 cùng thành công, search+BFS tăng 1,5% [0,6%; 2,5%], độ dài tăng khoảng 0,1%; tổng số vùng gần như không đổi, tỉ lệ chồng chéo giảm khoảng 0,6%. Trên cùng tập N ≤ 8, success M3 là 87,48%, M1 là 87,73% (chênh 0,25 điểm phần trăm; chưa kiểm định riêng chênh lệch success). Giữ chỗ đạt mục tiêu hình học với chi phí gộp nhỏ, chưa phải lời giải phối hợp thời gian.
+
+**RQ4 — Số robot, khe và đường tách hẳn.** Success M4 giảm từ 59,38% với N = 2 xuống 30,73% với N = 4 và 10,46% với N = 8. Có 6.422 thất bại `blocked`, so với 937 `planner_limit`. Trên 3.663 ca M4 và M3 cùng thành công, M4 tốn 5,625 [5,118; 6,159] lần search, search+BFS 5,570 [5,073; 6,093] lần và đường dài hơn 9,9% [9,2%; 10,6%]. Trung vị độ dài thô của M4 thấp vì tập thành công nghiêng về N nhỏ và bài dễ; không dùng hai trung vị khác tập để kết luận M4 cho đường ngắn hơn. Kết quả ủng hộ việc cho phép đường gần nhau rồi xử lý phối hợp ở giai đoạn 2; chưa xác nhận quy luật N² hay an toàn khi thực thi.

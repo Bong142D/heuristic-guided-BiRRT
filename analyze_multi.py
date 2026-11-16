@@ -19,15 +19,30 @@ import numpy as np
 import multi_common as mc
 
 
-def load_runs(folder):
+def _load_map_runs(path):
+    env = os.path.basename(os.path.dirname(path))
+    name = os.path.basename(path).replace("_result.json", "")
+    runs = mc.load_json(path)["runs"]
+    for r in runs:
+        # Keep scalar metrics; retaining all paths/zones across 75 maps exhausts RAM.
+        r.pop("robots", None)
+        r.pop("zones", None)
+        r["env"] = env
+        r["scenario_key"] = (env, name, r["scenario"])
+    return runs
+
+
+def load_runs(folder, workers=1):
+    paths = sorted(glob.glob(os.path.join(folder, "*", "map_*_result.json")))
     runs = []
-    for path in sorted(glob.glob(os.path.join(folder, "*", "map_*_result.json"))):
-        env = os.path.basename(os.path.dirname(path))
-        name = os.path.basename(path).replace("_result.json", "")
-        for r in mc.load_json(path)["runs"]:
-            r["env"] = env
-            r["scenario_key"] = (env, name, r["scenario"])
-            runs.append(r)
+    if workers > 1:
+        from multiprocessing import Pool
+        with Pool(workers) as pool:
+            for rows in pool.imap(_load_map_runs, paths):
+                runs.extend(rows)
+    else:
+        for path in paths:
+            runs.extend(_load_map_runs(path))
     return runs
 
 

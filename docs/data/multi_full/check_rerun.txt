@@ -1,0 +1,4 @@
+blobs_20/map_0: checked 913, violations 2, skipped 0
+  blobs_20/map_0 scenario 187 trial 0 fconnect+independent: robots 2 5: 0.574 m apart but no zone
+  blobs_20/map_0 scenario 187 trial 0 fconnect+reserve: robots 2 5: 0.574 m apart but no zone
+checked 913 runs, 2 with violations, 0 skipped because their paths were not saved; closest approach to an obstacle 0.487 m

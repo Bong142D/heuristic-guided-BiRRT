@@ -8,6 +8,8 @@
 
 Những chỗ đã sửa so với code gốc: mục 6 của [docs/HUONG_DAN_RRT-FConnect.md](docs/HUONG_DAN_RRT-FConnect.md). Cách build và chạy thí nghiệm: [docs/HowToRunCode.md](docs/HowToRunCode.md). Kết quả reproduce paper RRT-FConnect: [docs/KET_QUA_REPRODUCE.md](docs/KET_QUA_REPRODUCE.md).
 
+Kết quả đa robot đủ **75 map**: [báo cáo M0–M4](docs/KET_QUA_MULTI_ROBOT.md), [5 hình](docs/data/multi_full/figures/), và [dữ liệu thô cùng hướng dẫn khôi phục nguyên từng byte](docs/data/multi_full/README.md). Bộ kiểm tra độc lập phát hiện 24 bản ghi thiếu vùng xung đột; báo cáo giữ rõ các lỗi này.
+
 ## Build & Run
 ### Build
 1. git clone git@github.com:ZJU-FAST-Lab/sampling-based-path-finding.git

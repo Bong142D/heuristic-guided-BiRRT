@@ -1,0 +1,17 @@
+PASS: 304 polyline pairs (including crossing, collinear, touching, degenerate); 105 obstacle-clearance cases
+PASS: blobs_10 19 saved runs
+PASS: blobs_20 19 saved runs
+PASS: blobs_40 18 saved runs
+PASS: flappy_10 18 saved runs
+PASS: flappy_10_gap2 17 saved runs
+PASS: flappy_10_gap4 17 saved runs
+PASS: flappy_10_gap6 18 saved runs
+PASS: flappy_20 18 saved runs
+PASS: narrow_10 17 saved runs
+PASS: narrow_20 18 saved runs
+PASS: rooms_10 19 saved runs
+PASS: rooms_10_gap2 18 saved runs
+PASS: rooms_10_gap4 19 saved runs
+PASS: rooms_10_gap6 19 saved runs
+PASS: rooms_20 19 saved runs
+PASS: 273 saved runs; same violation lists and distances as NumPy

@@ -1,0 +1,36 @@
+[
+  {
+    "map": "blobs_20/map_0",
+    "scenario": 187,
+    "trial": 0,
+    "method": "fconnect+independent",
+    "robots": [
+      2,
+      5
+    ],
+    "D": 0.6,
+    "step": 0.1,
+    "exact_distance": 0.5743031342418402,
+    "sample_distance": 0.602273948869358,
+    "reference_problems": [
+      "robots 2 5: 0.574 m apart but no zone"
+    ]
+  },
+  {
+    "map": "blobs_20/map_0",
+    "scenario": 187,
+    "trial": 0,
+    "method": "fconnect+reserve",
+    "robots": [
+      2,
+      5
+    ],
+    "D": 0.6,
+    "step": 0.1,
+    "exact_distance": 0.5743031342418402,
+    "sample_distance": 0.602273948869358,
+    "reference_problems": [
+      "robots 2 5: 0.574 m apart but no zone"
+    ]
+  }
+]
