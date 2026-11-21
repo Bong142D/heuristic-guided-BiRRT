@@ -2,6 +2,7 @@
 #include "path_finder/multi/conflict_zones.h"
 
 #include <cstdio>
+#include <random>
 
 using multi::ConflictZone;
 using multi::Path2;
@@ -161,6 +162,106 @@ int main()
     auto st = multi::summarizeZones(multi::findConflictZones({a, b, c}, D), {a, b, c});
     CHECK(st.conflict_pairs == 3);
     CHECK(near(st.overlap_fraction, (1.3 + 40.0) / 60.0, 0.005));
+  }
+
+  { // resampling keeps every vertex, and a vertex that falls on a mark is not sampled twice
+    Path2 pts;
+    std::vector<double> arcs;
+    multi::resample({Vector2d(0, 0), Vector2d(1.05, 0), Vector2d(1.05, 1)}, 0.1, pts, arcs);
+    bool corner = false;
+    for (size_t i = 0; i < pts.size(); ++i)
+      corner = corner || ((pts[i] - Vector2d(1.05, 0)).norm() < 1e-12 && near(arcs[i], 1.05, 1e-9));
+    CHECK(corner);
+    multi::resample({Vector2d(0, 0), Vector2d(0.3, 0), Vector2d(0.3, 1)}, 0.1, pts, arcs);
+    for (size_t i = 1; i < arcs.size(); ++i)
+      CHECK(arcs[i] > arcs[i - 1] + 1e-9 && arcs[i] - arcs[i - 1] <= 0.1 + 1e-9);
+  }
+
+  { // regression, blobs_20/map_0 scenario 187: two corners pointing at each other, 0.58 m apart.
+    // The corners fall between the 0.1 m marks; sampling without the vertices put the closest
+    // points 0.66 m apart and found no zone.
+    Path2 a = line({-3.03, -4.04}, {0, 0}), a2 = line({0, 0}, {3.03, -4.04});
+    Path2 b = line({-3.03, 4.62}, {0, 0.58}), b2 = line({0, 0.58}, {3.03, 4.62});
+    a.insert(a.end(), a2.begin() + 1, a2.end());
+    b.insert(b.end(), b2.begin() + 1, b2.end());
+    auto z = zonesOf(a, b);
+    CHECK(z.size() == 1);
+    if (z.size() == 1)
+      CHECK(near(z[0].min_dist, 0.58, 1e-9));
+  }
+
+  { // a corner just under D from the middle of a segment, halfway between two marks: the points
+    // compared are 0.6011 m apart, so only the exact check at the vertices sees it
+    Path2 b{Vector2d(-3.0, 5.0), Vector2d(0.05, 0.599), Vector2d(3.1, 5.0)};
+    auto z = zonesOf(line({-10, 0}, {10, 0}), b);
+    CHECK(z.size() == 1);
+    if (z.size() == 1)
+    {
+      CHECK(near(z[0].min_dist, 0.599, 1e-9));
+      CHECK(near(z[0].a_in, 10.05, 0.01) && near(z[0].a_out, 10.05, 0.01));
+    }
+  }
+
+  { // random zigzag paths: a pair has a zone exactly when the polylines come closer than D
+    std::mt19937 gen(3);
+    std::uniform_real_distribution<double> u(-1.0, 1.0);
+    auto segSeg = [](const Vector2d &p, const Vector2d &q, const Vector2d &r, const Vector2d &s) {
+      auto cr = [](const Vector2d &x, const Vector2d &y) { return x.x() * y.y() - x.y() * y.x(); };
+      const double d1 = cr(q - p, r - p), d2 = cr(q - p, s - p), d3 = cr(s - r, p - r), d4 = cr(s - r, q - r);
+      if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0)))
+        return 0.0;
+      double t;
+      return std::min(std::min(multi::detail::pointSegment(p, r, s, t), multi::detail::pointSegment(q, r, s, t)),
+                      std::min(multi::detail::pointSegment(r, p, q, t), multi::detail::pointSegment(s, p, q, t)));
+    };
+    int missed = 0, extra = 0, dist_off = 0, close = 0, crossing = 0;
+    auto polyDist = [&](const Path2 &p, const Path2 &q) {
+      double e = 1e9;
+      for (size_t i = 1; i < p.size(); ++i)
+        for (size_t j = 1; j < q.size(); ++j)
+          e = std::min(e, segSeg(p[i - 1], p[i], q[j - 1], q[j]));
+      return e;
+    };
+    for (int trial = 0; trial < 6000; ++trial)
+    {
+      Path2 p{Vector2d(-6, u(gen))}, q{Vector2d(-6, 1.2 + 0.6 * u(gen))};
+      for (int k = 0; k < 12; ++k)
+      {
+        p.push_back(p.back() + Vector2d(0.4 + 0.6 * std::abs(u(gen)), 0.8 * u(gen)));
+        q.push_back(q.back() + Vector2d(0.4 + 0.6 * std::abs(u(gen)), 0.8 * u(gen)));
+      }
+      if (trial % 2) // move q up until the paths are D -3 mm .. D +3 mm apart: where sampling errs
+      {
+        const double target = D + 0.003 * u(gen);
+        double lo = 0.0, hi = 6.0;
+        for (int it = 0; it < 50; ++it)
+        {
+          double mid = 0.5 * (lo + hi);
+          Path2 m = q;
+          for (auto &v : m)
+            v.y() += mid;
+          (polyDist(p, m) < target ? lo : hi) = mid;
+        }
+        for (auto &v : q)
+          v.y() += hi;
+      }
+      const double exact = polyDist(p, q);
+      auto z = zonesOf(p, q);
+      close += std::abs(exact - D) < 0.01;
+      crossing += exact == 0.0;
+      missed += exact < D && z.empty();
+      extra += exact >= D && !z.empty();
+      if (!z.empty() && exact > 0.0)
+      {
+        // not crossing: the closest approach is at a vertex, which the exact check measures
+        double m = 1e9;
+        for (const auto &x : z)
+          m = std::min(m, x.min_dist);
+        dist_off += std::abs(m - exact) > 1e-9;
+      }
+    }
+    std::printf("random pairs: %d missed, %d extra, %d with another min_dist; %d crossing, %d within 1 cm of D\n", missed, extra, dist_off, crossing, close);
+    CHECK(missed == 0 && extra == 0 && dist_off == 0);
   }
 
   { // turning angle

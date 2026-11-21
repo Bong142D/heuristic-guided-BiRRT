@@ -56,3 +56,7 @@ target_link_libraries(multi_robot_node
 add_executable(test_multi_zones
   test/test_multi_zones.cpp
 )
+
+add_executable(recompute_multi_zones
+  src/recompute_multi_zones.cpp
+)

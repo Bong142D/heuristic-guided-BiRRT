@@ -52,7 +52,10 @@ namespace multi
     return t;
   }
 
-  // Points every `step` along the path, always including both ends. arcs[i] is the arc length of points[i].
+  // Points every `step` along the path, plus every vertex of the path, both ends included; at most
+  // `step` apart. arcs[i] is the arc length of points[i], strictly increasing.
+  // The vertices matter: at a sharp corner the points either side of it can be step / 2 from the
+  // corner, so leaving the corner out moves the closest approach to another path by up to that much.
   inline void resample(const Path2 &path, double step, Path2 &points, std::vector<double> &arcs)
   {
     points.clear();
@@ -73,6 +76,14 @@ namespace multi
         next += step;
       }
       walked += len;
+      if (i + 1 < path.size() && walked > arcs.back() + 1e-9)
+      {
+        points.push_back(path[i]);
+        arcs.push_back(walked);
+      }
+      // a mark that falls on the vertex would be sampled again at the start of the next edge
+      while (next <= walked + 1e-9)
+        next += step;
     }
     if (path.size() > 1 && walked > arcs.back() + 1e-9)
     {

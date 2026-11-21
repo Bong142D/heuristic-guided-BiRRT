@@ -44,7 +44,20 @@ namespace multi
       std::vector<double> arcs;
       std::unordered_map<std::uint64_t, std::vector<int>> cells; // spatial hash, cell size D
       Eigen::Vector2d lo, hi;
+      Path2 path;                  // the polyline itself, for the exact check at the vertices
+      std::vector<double> varcs;   // arc length of each vertex of path
+      std::vector<int> seg_lo, seg_hi; // segments a point lies on: two for a vertex, else one
+      double length = 0.0;
     };
+
+    // distance from p to the segment a-b, and where along it the closest point is (0 at a, 1 at b)
+    inline double pointSegment(const Eigen::Vector2d &p, const Eigen::Vector2d &a, const Eigen::Vector2d &b, double &t)
+    {
+      const Eigen::Vector2d ab = b - a;
+      const double l2 = ab.squaredNorm();
+      t = l2 > 0.0 ? std::min(1.0, std::max(0.0, (p - a).dot(ab) / l2)) : 0.0;
+      return (a + t * ab - p).norm();
+    }
 
     inline std::uint64_t cellKey(int x, int y)
     {
@@ -64,7 +77,129 @@ namespace multi
         s.hi = s.hi.cwiseMax(p);
         s.cells[cellKey(static_cast<int>(std::floor(p.x() / D)), static_cast<int>(std::floor(p.y() / D)))].push_back(static_cast<int>(i));
       }
+
+      s.path = path;
+      s.varcs.assign(path.size(), 0.0);
+      for (size_t k = 1; k < path.size(); ++k)
+        s.varcs[k] = s.varcs[k - 1] + (path[k] - path[k - 1]).norm(); // same sums as resample
+      s.length = s.varcs.empty() ? 0.0 : s.varcs.back();
+      const int nseg = static_cast<int>(path.size()) - 1;
+      if (nseg >= 1)
+        for (double a : s.arcs)
+        {
+          int k = static_cast<int>(std::upper_bound(s.varcs.begin(), s.varcs.end(), a + 1e-9) - s.varcs.begin()) - 1;
+          k = std::max(0, std::min(k, nseg));
+          if (std::abs(a - s.varcs[k]) <= 1e-9) // a vertex: the segments either side of it
+          {
+            s.seg_lo.push_back(std::max(0, k - 1));
+            s.seg_hi.push_back(std::min(k, nseg - 1));
+          }
+          else
+          {
+            s.seg_lo.push_back(std::min(k, nseg - 1));
+            s.seg_hi.push_back(std::min(k, nseg - 1));
+          }
+        }
       return s;
+    }
+
+    // Exact check at the vertices. Two polylines that do not cross are closest at a vertex of one
+    // of them, and that is also true of every place where they come closer than D: each such place
+    // has its own closest approach, at a vertex or where they cross. Crossings are always found by
+    // the sampling (the points there are about step / 2 apart). So comparing every vertex of each
+    // path with the segments of the other finds every place the sampling can miss, because comparing
+    // points overestimates distances. Such a place widens the zone next to it, or becomes a zone of
+    // its own. The zone ends found by sampling stay as they are.
+    inline void vertexGuard(const Sampled &A, const Sampled &B, int ia, int ib, double D, double step, std::vector<ConflictZone> &out, size_t first)
+    {
+      if (A.path.size() < 2 || B.path.size() < 2)
+        return;
+      if (A.lo.x() - D > B.hi.x() || B.lo.x() - D > A.hi.x() || A.lo.y() - D > B.hi.y() || B.lo.y() - D > A.hi.y())
+        return;
+
+      struct Hit
+      {
+        double a, b, d; // arc lengths on A and B, distance
+      };
+      std::vector<Hit> hits;
+      std::vector<int> segs;
+      // a point within D of a segment is within D + step / 2 of a sample on that segment, so two
+      // cells of size D either way are enough
+      auto scan = [&](const Sampled &V, const Sampled &S, bool v_is_a) {
+        for (size_t k = 0; k < V.path.size(); ++k)
+        {
+          const Eigen::Vector2d &v = V.path[k];
+          if (v.x() < S.lo.x() - D || v.x() > S.hi.x() + D || v.y() < S.lo.y() - D || v.y() > S.hi.y() + D)
+            continue;
+          const int cx = static_cast<int>(std::floor(v.x() / D)), cy = static_cast<int>(std::floor(v.y() / D));
+          segs.clear();
+          for (int dx = -2; dx <= 2; ++dx)
+            for (int dy = -2; dy <= 2; ++dy)
+            {
+              auto it = S.cells.find(cellKey(cx + dx, cy + dy));
+              if (it == S.cells.end())
+                continue;
+              for (int j : it->second)
+              {
+                segs.push_back(S.seg_lo[j]);
+                segs.push_back(S.seg_hi[j]);
+              }
+            }
+          std::sort(segs.begin(), segs.end());
+          segs.erase(std::unique(segs.begin(), segs.end()), segs.end());
+          double best = D, foot = 0.0;
+          for (int s : segs)
+          {
+            double t;
+            const double d = pointSegment(v, S.path[s], S.path[s + 1], t);
+            if (d < best)
+            {
+              best = d;
+              foot = S.varcs[s] + t * (S.varcs[s + 1] - S.varcs[s]);
+            }
+          }
+          if (best < D)
+            hits.push_back(v_is_a ? Hit{V.varcs[k], foot, best} : Hit{foot, V.varcs[k], best});
+        }
+      };
+      scan(A, B, true);
+      scan(B, A, false);
+
+      for (const Hit &h : hits)
+      {
+        auto within = [&](const ConflictZone &z, double tol) {
+          return h.a >= z.a_in - tol && h.a <= z.a_out + tol && h.b >= z.b_in - tol && h.b <= z.b_out + tol;
+        };
+        int pick = -1;
+        for (size_t z = first; z < out.size() && pick < 0; ++z)
+          if (within(out[z], step))
+            pick = static_cast<int>(z);
+        for (size_t z = first; z < out.size() && pick < 0; ++z)
+          if (within(out[z], D))
+            pick = static_cast<int>(z);
+        if (pick < 0)
+        {
+          ConflictZone z;
+          z.a = ia;
+          z.b = ib;
+          z.a_in = z.a_out = h.a;
+          z.b_in = z.b_out = h.b;
+          z.min_dist = h.d;
+          out.push_back(z);
+          pick = static_cast<int>(out.size()) - 1;
+        }
+        ConflictZone &z = out[pick];
+        z.a_in = std::min(z.a_in, h.a);
+        z.a_out = std::max(z.a_out, h.a);
+        z.b_in = std::min(z.b_in, h.b);
+        z.b_out = std::max(z.b_out, h.b);
+        z.min_dist = std::min(z.min_dist, h.d);
+        z.start_a = z.start_a || z.a_in <= 1e-9;
+        z.goal_a = z.goal_a || z.a_out >= A.length - 1e-9;
+        z.start_b = z.start_b || z.b_in <= 1e-9;
+        z.goal_b = z.goal_b || z.b_out >= B.length - 1e-9;
+      }
+      std::sort(out.begin() + first, out.end(), [](const ConflictZone &x, const ConflictZone &y) { return x.a_in < y.a_in; });
     }
 
     struct Run
@@ -200,8 +335,12 @@ namespace multi
     }
   } // namespace detail
 
-  // step: spacing of the points compared along each path. Using points instead of the exact
-  // polylines overestimates a distance by at most step^2 / (8 D), about 2 mm with the defaults.
+  // step: spacing of the points compared along each path; the vertices are always among them.
+  // Comparing points finds the zones and their ends. It overestimates distances, by up to about
+  // step^2 / (8 D) (2 mm with the defaults) now that the vertices are sampled (without them, a sharp
+  // corner could be cut by step / 2), so it can miss a place where two paths come just under D apart;
+  // vertexGuard then adds it, measured exactly.
+  // A pair of paths has a zone exactly when the polylines come closer than D.
   inline std::vector<ConflictZone> findConflictZones(const std::vector<Path2> &paths, double D, double step = 0.1)
   {
     std::vector<detail::Sampled> sampled;
@@ -212,7 +351,11 @@ namespace multi
     std::vector<ConflictZone> zones;
     for (size_t a = 0; a < paths.size(); ++a)
       for (size_t b = a + 1; b < paths.size(); ++b)
+      {
+        const size_t first = zones.size();
         detail::zonesOfPair(sampled[a], sampled[b], static_cast<int>(a), static_cast<int>(b), D, zones);
+        detail::vertexGuard(sampled[a], sampled[b], static_cast<int>(a), static_cast<int>(b), D, step, zones, first);
+      }
     return zones;
   }
 
