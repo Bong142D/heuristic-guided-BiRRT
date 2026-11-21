@@ -56,3 +56,7 @@ target_link_libraries(multi_robot_node
 add_executable(test_multi_zones
   test/test_multi_zones.cpp
 )
+
+add_executable(test_multi_shortcut
+  test/test_multi_shortcut.cpp
+)
