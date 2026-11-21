@@ -6,11 +6,15 @@
 //   mode:    independent  each robot alone on the static map; paths may touch anything
 //            reserve      also keeps away from the start and goal of every other robot
 //            separated    reserve + earlier paths become obstacles, so that no two paths come closer than D
+// With shortcut:=true (I3), every path is shortened on the map it was planned on, before the next
+// robot is planned. The planner path is kept as path_raw, with its own length and zones, so that one
+// run gives both sides of the comparison.
 #include "occ_grid/occ_map.h"
 #include "path_finder/brrt.h"
 #include "path_finder/SOF_brrt_simple_case3.h"
 #include "path_finder/testcase.h"
 #include "path_finder/multi/conflict_zones.h"
+#include "path_finder/multi/shortcut.h"
 #include <ros/ros.h>
 #include <algorithm>
 #include <chrono>
@@ -31,6 +35,8 @@ namespace
     int nodes = 0;
     int iterations = 0;
     std::vector<Eigen::Vector3d> path;
+    std::vector<Eigen::Vector3d> raw_path; // planner output before the shortcut; empty when shortcut is off
+    double shortcut_time = 0.0;
   };
 
   struct Method
@@ -44,6 +50,7 @@ namespace
   {
     PlanCall call;
     Path2 path;
+    Path2 raw;
     bool planned = false;
   };
 
@@ -78,6 +85,7 @@ public:
     nh_.param("zone_step", zone_step_, 0.1);
     nh_.param("path_trials", path_trials_, 1);
     nh_.param("separated_max_n", separated_max_n_, 1000);
+    nh_.param("shortcut", shortcut_, false);
     D_ = 2.0 * radius_ + margin_;
 
     std::stringstream names(methods);
@@ -121,6 +129,7 @@ private:
   int trials_, seed_;
   int path_trials_; // paths are saved for the first path_trials_ trials of a scenario; < 0 = all
   int separated_max_n_; // separated mode is the costly one: skip it above this many robots
+  bool shortcut_;        // I3: shorten each path on the map it was planned on
 
   void tick(const ros::TimerEvent &)
   {
@@ -166,9 +175,25 @@ private:
     return c;
   }
 
+  // Runs while the map still holds this robot's blocks, so the shorter path is free on the same map.
   PlanCall plan(const Method &m, const Eigen::Vector3d &s, const Eigen::Vector3d &g, long seed)
   {
-    return m.fconnect ? callPlanner(fconnect_, s, g, seed) : callPlanner(connect_, s, g, seed);
+    PlanCall c = m.fconnect ? callPlanner(fconnect_, s, g, seed) : callPlanner(connect_, s, g, seed);
+    if (shortcut_ && c.ok)
+    {
+      auto t0 = std::chrono::steady_clock::now();
+      c.raw_path = c.path;
+      // inflateXY keeps every point of a free cell at least D/2 from the obstacles, so a segment
+      // that stays in free cells keeps the clearance; the cells are columns, so z does not matter
+      const Eigen::Vector3d o = map_->getOrigin();
+      const double res = map_->getResolution(), z = c.path.front().z();
+      auto cellFree = [&](int ix, int iy) { return map_->isStateValid(Eigen::Vector3d(o.x() + (ix + 0.5) * res, o.y() + (iy + 0.5) * res, z)); };
+      c.path = multi::shortcutPath(c.path, [&](const Eigen::Vector3d &p, const Eigen::Vector3d &q) {
+        return multi::segmentFreeXY(p.head<2>(), q.head<2>(), o.head<2>(), res, cellFree);
+      });
+      c.shortcut_time = seconds(t0);
+    }
+    return c;
   }
 
   void blockOtherEndpoints(const std::vector<Eigen::Vector3d> &starts, const std::vector<Eigen::Vector3d> &goals, int robot)
@@ -196,13 +221,15 @@ private:
     std::vector<int> order(n);
     std::iota(order.begin(), order.end(), 0);
     std::string fail_class;
-    double search_time = 0.0, map_time = 0.0;
+    double search_time = 0.0, map_time = 0.0, shortcut_time = 0.0;
     int attempts = 1, reserve_dropped = 0;
 
     auto store = [&](int k, const PlanCall &c) {
       search_time += c.time;
+      shortcut_time += c.shortcut_time;
       robots[k].call = c;
       robots[k].path = multi::toXY(c.path);
+      robots[k].raw = multi::toXY(c.raw_path);
       robots[k].planned = true;
     };
 
@@ -302,10 +329,13 @@ private:
     out["order"] = order;
     out["search_time"] = search_time;
     out["map_time"] = map_time;
+    if (shortcut_)
+      out["shortcut_time"] = shortcut_time;
 
     json robot_list = json::array();
-    std::vector<Path2> paths;
+    std::vector<Path2> paths, raws;
     double total_length = 0.0, max_length = 0.0, total_turn = 0.0, max_turn = 0.0;
+    double raw_length = 0.0, raw_turn = 0.0;
     long iterations = 0, nodes = 0;
     for (int k = 0; k < n; ++k)
     {
@@ -334,6 +364,25 @@ private:
           for (const auto &p : r.path)
             pts.push_back({round4(p.x()), round4(p.y())});
           jr["path"] = pts;
+          if (shortcut_)
+          {
+            json raw_pts = json::array();
+            for (const auto &p : r.raw)
+              raw_pts.push_back({round4(p.x()), round4(p.y())});
+            jr["path_raw"] = raw_pts;
+          }
+        }
+        if (shortcut_)
+        {
+          double rl = multi::pathLength(r.raw);
+          multi::Turning rt = multi::pathTurning(r.raw);
+          jr["length_raw"] = rl;
+          jr["turn_total_raw"] = rt.total;
+          jr["vertices"] = (int)r.path.size();
+          jr["vertices_raw"] = (int)r.raw.size();
+          raw_length += rl;
+          raw_turn += rt.total;
+          raws.push_back(r.raw);
         }
         paths.push_back(r.path);
       }
@@ -364,6 +413,19 @@ private:
       for (const auto &z : zones)
         zone_list.push_back({{"a", z.a}, {"b", z.b}, {"a_in", z.a_in}, {"a_out", z.a_out}, {"b_in", z.b_in}, {"b_out", z.b_out}, {"min_dist", z.min_dist}, {"direction", z.direction}, {"start_a", z.start_a}, {"goal_a", z.goal_a}, {"start_b", z.start_b}, {"goal_b", z.goal_b}});
       out["zones"] = zone_list;
+      if (shortcut_)
+      {
+        // the planner paths before the shortcut. In separated mode the later robots were planned
+        // around the shortened paths, so these raw zones are not those of a run without shortcut.
+        multi::ZoneStats rs = multi::summarizeZones(multi::findConflictZones(raws, D_, zone_step_), raws);
+        out["total_length_raw"] = raw_length;
+        out["turn_total_raw"] = raw_turn;
+        out["n_zones_raw"] = rs.n_zones;
+        out["conflict_pairs_raw"] = rs.conflict_pairs;
+        out["head_on_zones_raw"] = rs.head_on_zones;
+        out["zone_length_raw"] = rs.zone_length;
+        out["overlap_fraction_raw"] = rs.overlap_fraction;
+      }
     }
     return out;
   }
@@ -403,6 +465,7 @@ private:
     result["seed"] = seed_;
     result["time_limit_call"] = time_limit_call_;
     result["time_limit_total"] = time_limit_total_;
+    result["shortcut"] = shortcut_;
     result["environment"] = input_.environment;
     result["runs"] = runs;
 
