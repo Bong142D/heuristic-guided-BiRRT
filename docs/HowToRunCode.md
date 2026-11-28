@@ -241,6 +241,33 @@ python3 report_multi_results.py $F/analysis/results --out docs/data/multi_full \
 - Đầu ra: `tables.md`, `summary.json` (có SHA-256 dữ liệu, bản đồ, kịch bản và mã nguồn) và năm hình trong `figures/`. CI bootstrap theo kịch bản, 2.000 mẫu, seed cố định; tỉ lệ chi phí chỉ ghép các ca cả hai phương pháp thành công.
 - Dữ liệu thô 75 map đã được lưu không mất dữ liệu trong Git: [hướng dẫn kiểm tra/khôi phục](data/multi_full/README.md). Sau khi clone: `python3 archive_multi_results.py restore --out restored_multi_full`; cả kết quả, bản đồ, kịch bản và log được khôi phục cùng SHA-256 gốc.
 
+**Sửa lỗi bỏ sót vùng và tính lại vùng trên đường đã lưu (22/11).** Không chạy lại planner; ghi ra thư mục mới:
+```bash
+./devel/lib/path_finder/test_multi_zones          # có ca scenario 187 và 6.000 cặp ngẫu nhiên
+F=~/rrt_results/multi/full
+for f in $F/analysis/results/*/map_*_result.json; do
+  env=$(basename $(dirname $f)); mkdir -p $F/analysis/results_rezoned/$env
+  ./devel/lib/path_finder/recompute_multi_zones $f $F/analysis/results_rezoned/$env/$(basename $f)
+done
+python3 check_multi_paths.py $F/analysis/results_rezoned --scenarios $F/scenarios   --native-library build/multi_report/multi_check_native.so --report-json $F/analysis/check_rezoned.json
+python3 report_multi_results.py $F/analysis/results_rezoned --out docs/data/multi_full_rezoned   --validation-report $F/analysis/check_rezoned.json
+```
+
+**I3: rút gọn đường, và đo tốc độ máy.**
+```bash
+./devel/lib/path_finder/test_multi_shortcut
+I=~/rrt_results/multi/i3
+python3 -u run_multi_experiments.py --scenarios $F/scenarios --maps 1 --trials 1   --methods connect+independent,fconnect+independent,connect+reserve,fconnect+reserve   --time-limit-call 5 --time-limit-total 60 --shortcut   --canary src/path_finder/config/multi_canary.json --out $I/results
+python3 check_multi_paths.py $I/results --scenarios $F/scenarios
+python3 analyze_shortcut.py $I/results --baseline $F/analysis/results_rezoned --out docs/data/i3
+```
+- `--shortcut` lưu thêm `path_raw` và các trường `*_raw`, nên bảng so trước/sau trên cùng đường; `--baseline` chỉ dùng để so tốc độ planner giữa hai lượt.
+- `--canary`: trước và sau mỗi bản đồ chạy 15 kịch bản cố định (khoảng 13 s) và so thời gian mỗi vòng lặp với lần đo đầu, lưu ở `<out>/_canary/reference.json`.
+  - Chậm hơn 15% trước khi vào bản đồ: chờ 5 phút rồi đo lại, sau 6 lần thì dừng.
+  - Chậm sau khi xong bản đồ: kết quả được để riêng thành `*_result.slow.*.json` và bản đồ đó chạy lại ở lần sau.
+
+  Chạy lại đúng lệnh để tiếp tục. `--canary-reference` dùng mốc của một lượt trước. Lần 21/11 không có canary: máy chậm 2,5 lần mà không ai biết.
+
 ## Lỗi thường gặp
 
 | Lỗi | Sửa |

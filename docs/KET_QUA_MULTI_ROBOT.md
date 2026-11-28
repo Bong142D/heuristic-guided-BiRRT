@@ -4,6 +4,8 @@
 
 **Kết quả chính:** M1 giảm 10,3% thời gian tìm đường và 2,1% độ dài so với M0 trên các ca ghép cặp, nhưng tỉ lệ chồng chéo tăng 10,1%. M3 loại hết vùng chứa điểm đầu/đích với chi phí search+BFS tăng khoảng 1,5% so với M1. M4 đạt 33,52% trên N ≤ 8; trên các ca cùng thành công với M3, tìm đường tốn 5,63 lần và đường dài hơn 9,9%. Kiểm tra độc lập phát hiện **24 bản ghi thiếu vùng xung đột trong 53.727 bản ghi được kiểm tra**; các bản ghi đó tính là thất bại trong bảng.
 
+> **Cập nhật 22/11/2026: lỗi thiếu vùng đã sửa, kết luận không đổi.** Nguyên nhân: bước lấy mẫu bỏ các đỉnh của đường, nên cắt mất góc nhọn. Cách sửa và kiểm thử: mục "Sửa lỗi bỏ sót vùng (22/11)" ở cuối file. Vùng được tính lại trên đường đã lưu, planner không chạy lại. Kiểm tra độc lập trên đủ 53.727 bản ghi: **0 vi phạm**. Bảng mới: [data/multi_full_rezoned/tables.md](data/multi_full_rezoned/tables.md). Các bảng 16/11 bên dưới giữ nguyên để đối chiếu; mọi con số trích trong phần trả lời RQ lệch so với bảng mới không quá 0,5%.
+
 ## Thiết lập và cách đọc số liệu
 
 - 15 môi trường × 5 bản đồ; N = 2, 4, 8, 16; năm loại kịch bản: `random_50`, `random_150`, `parallel`, `crossing`, `swap`.
@@ -53,7 +55,7 @@ Bộ kiểm tra dùng bản đồ gốc, các đường XY đã lưu và hình h
 
 **Lỗi đã xác định:** `findConflictZones` so các điểm lấy mẫu theo độ dài cung với bước 0,1 m. Ở cặp (2,5) của scenario 187, khoảng cách thật giữa các đoạn là 0,574303 m, trong khi khoảng cách nhỏ nhất giữa các mẫu là 0,602274 m. Vì vậy phép so với D = 0,6 m bỏ sót vùng. Ước lượng sai số khoảng 2 mm ghi trong comment hiện tại không bảo đảm cho đường gấp khúc này. [Chẩn đoán số](data/multi_full/zone_sampling_diagnostic.json).
 
-**Việc cần sửa sau báo cáo này:** kiểm tra khoảng cách đoạn–đoạn ở bước phát hiện vùng, hoặc bổ sung bước kiểm tra bảo đảm không bỏ sót gần ngưỡng; thêm hồi quy cho ca trên. Sau đó tái tính vùng và đo lại `zone_time` trên các đường đã lưu. Chưa thể dùng việc kiểm tra lấy mẫu trước đây để kết luận bộ phát hiện vùng đã đạt trên toàn bộ dữ liệu.
+**Đã sửa ngày 22/11**, xem mục cuối file. Đoạn dưới là ghi chú ngày 16/11. **Việc cần sửa sau báo cáo này:** kiểm tra khoảng cách đoạn–đoạn ở bước phát hiện vùng, hoặc bổ sung bước kiểm tra bảo đảm không bỏ sót gần ngưỡng; thêm hồi quy cho ca trên. Sau đó tái tính vùng và đo lại `zone_time` trên các đường đã lưu. Chưa thể dùng việc kiểm tra lấy mẫu trước đây để kết luận bộ phát hiện vùng đã đạt trên toàn bộ dữ liệu.
 
 <!-- GENERATED RESULTS START -->
 
@@ -143,3 +145,81 @@ Chi phí và số vùng trong các hình chỉ tính trên các ca thành công,
 **RQ2 — Giữ chỗ điểm đầu/đích.** Trong các ca đạt kiểm tra, M1 có 5.013 ca chứa vùng liên quan điểm đầu/đích; M3 có 0. Không lần nào phải bỏ giữ chỗ vì chặn lối (`reserve_dropped = 0`). Trên 12.260 ca M3 và M1 cùng thành công, search+BFS tăng 1,5% [0,6%; 2,5%], độ dài tăng khoảng 0,1%; tổng số vùng gần như không đổi, tỉ lệ chồng chéo giảm khoảng 0,6%. Trên cùng tập N ≤ 8, success M3 là 87,48%, M1 là 87,73% (chênh 0,25 điểm phần trăm; chưa kiểm định riêng chênh lệch success). Giữ chỗ đạt mục tiêu hình học với chi phí gộp nhỏ, chưa phải lời giải phối hợp thời gian.
 
 **RQ4 — Số robot, khe và đường tách hẳn.** Success M4 giảm từ 59,38% với N = 2 xuống 30,73% với N = 4 và 10,46% với N = 8. Có 6.422 thất bại `blocked`, so với 937 `planner_limit`. Trên 3.663 ca M4 và M3 cùng thành công, M4 tốn 5,625 [5,118; 6,159] lần search, search+BFS 5,570 [5,073; 6,093] lần và đường dài hơn 9,9% [9,2%; 10,6%]. Trung vị độ dài thô của M4 thấp vì tập thành công nghiêng về N nhỏ và bài dễ; không dùng hai trung vị khác tập để kết luận M4 cho đường ngắn hơn. Kết quả ủng hộ việc cho phép đường gần nhau rồi xử lý phối hợp ở giai đoạn 2; chưa xác nhận quy luật N² hay an toàn khi thực thi.
+
+## Sửa lỗi bỏ sót vùng (22/11/2026)
+
+**Nguyên nhân.** `resample` đặt điểm cách nhau 0,1 m dọc đường nhưng bỏ các đỉnh gốc. Ở góc nhọn, hai điểm hai bên có thể cách đỉnh 0,05 m, nên góc bị cắt. Ví dụ ở scenario 187: hai đỉnh cách nhau 0,5743 m, nhưng các điểm gần nhất cách nhau 0,6023 m > D. Mô phỏng lại trên cả 24 vi phạm: chỉ cần giữ đỉnh là sửa được cả 24.
+
+**Cách sửa** (commit `9ddc01f`):
+- `resample` giữ mọi đỉnh.
+- `vertexGuard` đo chính xác từ mỗi đỉnh của đường này tới các đoạn của đường kia. Hai đường không cắt nhau luôn gần nhau nhất tại một đỉnh, nên không bỏ sót chỗ nào gần hơn D.
+- Kiểm thử trong `test_multi_zones`:
+  - ca scenario 187;
+  - một góc cách giữa cạnh 0,599 m;
+  - 6.000 cặp ngẫu nhiên, một nửa đặt trong khoảng D ± 3 mm.
+
+  Kết quả: 0 bỏ sót, 0 thừa, khoảng cách nhỏ nhất khớp tuyệt đối. Khi tắt `vertexGuard`: 133 cặp bị bỏ sót.
+
+**Tính lại trên dữ liệu.** `recompute_multi_zones` đọc đường đã lưu (làm tròn 0,1 mm) và ghi file mới vào `~/rrt_results/multi/full/analysis/results_rezoned`. File gốc không đổi. `check_multi_paths.py` trên dữ liệu mới: **53.727 bản ghi, 0 vi phạm**, khoảng cách tới vật cản nhỏ nhất 0,465 m.
+
+So với dữ liệu cũ, trên các bản ghi thành công:
+
+| | M0 | M1 | M2 | M3 |
+|---|---|---|---|---|
+| Tổng số vùng | +0,49% | +0,51% | +0,50% | +0,50% |
+| Tổng độ dài vùng | +0,29% | +0,22% | +0,30% | +0,22% |
+| Chồng chéo trung bình | 0,2159 → 0,2164 | 0,2402 → 0,2407 | 0,2135 → 0,2140 | 0,2383 → 0,2388 |
+
+- Số vùng đổi ở 17.378 bản ghi, phần lớn ±1–2 vùng: đặt điểm cả ở đỉnh làm một số vùng sát ngưỡng tách hoặc gộp khác đi.
+- Số cặp robot có vùng đổi ở 53 bản ghi: 24 lỗi đã biết, còn lại là cặp sát ngưỡng mà bộ kiểm tra cho qua nhờ dung sai 1 cm.
+- Vùng chứa điểm đầu/đích của M2, M3 vẫn là 0. M4 không có vùng.
+- `zone_time` tăng từ khoảng 12 ms lên khoảng 25 ms mỗi lần chạy, đo lại ngoài planner.
+
+**Bảng sau khi sửa.** [data/multi_full_rezoned/tables.md](data/multi_full_rezoned/tables.md), tạo bằng `report_multi_results.py` với báo cáo kiểm tra mới.
+
+| Mã | Đạt sau kiểm tra, mọi N | Cùng tập N = 2, 4, 8 |
+|---|---|---|
+| M0 | 12433/14760 (84,23%) | 86,43% |
+| M1 | 12599/14760 (85,36%) | 87,74% |
+| M2 | 12416/14760 (84,12%) | 86,47% |
+| M3 | 12568/14760 (85,15%) | 87,51% |
+| M4 | 3711/11070 (33,52%) | 33,52% |
+
+Tỉ số ghép cặp (mọi môi trường):
+
+| | Số ca | Search | Độ dài |
+|---|---|---|---|
+| M1/M0 | 11.960 | 0,897 [0,885; 0,910] | 0,979 |
+| M3/M1 | 12.273 | search+BFS 1,016 [1,007; 1,024] | |
+| M4/M3 | 3.664 | 5,634 [5,149; 6,169] | 1,099 |
+
+Số vùng M1/M0 là 0,911 và độ dài vùng 1,101. Kết luận RQ1, RQ2, RQ4 ở trên giữ nguyên.
+
+## I3: rút gọn đường (21–22/11/2026)
+
+**Phương pháp.** Bật `--shortcut`. Ngay sau planner, `shortcutPath` (`multi/shortcut.h`) rút gọn đường trên đúng bản đồ của robot đó: từ mỗi đỉnh nhảy tới đỉnh xa nhất mà đoạn thẳng còn trống, lặp tới khi không bỏ được đỉnh nào nữa. Đoạn được kiểm tra bằng `segmentFreeXY`, tức duyệt chính xác các ô đoạn đi qua. Không dùng `OccMap::isSegmentValid`, vì raycaster của nó bỏ ô trên đoạn dài: lượt thử đầu có đường cách vật cản chỉ 0,168 m. Đường gốc được lưu thành `path_raw`, nên mỗi lần chạy cho cả hai phía của phép so.
+
+**Thiết lập.** M0–M3, map_0 của 15 môi trường, 200 kịch bản mỗi map, 1 lần chạy, cùng seed với lượt 75 map. Vùng tính lại bằng code đã sửa. Kiểm tra độc lập: 9.708 bản ghi, 0 vi phạm, cách vật cản ≥ 0,481 m. Bảng đầy đủ: [data/i3/tables.md](data/i3/tables.md), tạo bằng `analyze_shortcut.py`.
+
+**Kết quả.** Sau / trước rút gọn, CI 95% bootstrap theo kịch bản:
+
+| Mã | Lần chạy | Độ dài | Góc quay | Số vùng | Cặp xung đột | Độ dài vùng | Chồng chéo TB |
+|---|---|---|---|---|---|---|---|
+| M0 | 2393 | 0,834 [0,832; 0,835] | 0,059 | 0,507 [0,498; 0,517] | 0,983 | 0,788 [0,768; 0,809] | 0,203 → 0,204 |
+| M1 | 2460 | 0,834 [0,832; 0,836] | 0,062 | 0,504 [0,495; 0,514] | 0,985 | 0,700 [0,683; 0,718] | 0,225 → 0,216 |
+| M2 | 2406 | 0,835 [0,833; 0,836] | 0,059 | 0,509 [0,500; 0,519] | 0,983 | 0,790 [0,772; 0,811] | 0,200 → 0,200 |
+| M3 | 2449 | 0,834 [0,833; 0,836] | 0,062 | 0,506 [0,497; 0,515] | 0,985 | 0,696 [0,678; 0,714] | 0,223 → 0,212 |
+
+- Rút gọn tốn trung vị 2,8 ms mỗi lần chạy (p99 28 ms).
+- Chồng chéo phụ thuộc môi trường:
+  - giảm ở flappy (flappy_10: 0,43 → 0,34);
+  - tăng nhẹ ở blobs và rooms (blobs_40: 0,19 → 0,23), vì đường thẳng hơn dồn vào cùng một lối.
+
+  Bảng theo môi trường và theo N có trong file bảng.
+
+**Kết luận.** I3 rẻ và có ích: đường ngắn hơn 17%, gần như hết gấp khúc, số vùng giảm một nửa. Nhưng số cặp robot có xung đột gần như giữ nguyên: rút gọn gộp vùng vụn, không tách được các đường. Việc tách đường thuộc I1.
+
+**Giới hạn.**
+- Laptop chậm 1,6–2,5 lần trong phần lớn lượt chạy. Đo trên các lần gọi planner có cùng số vòng lặp với lượt 75 map; bảng "Tốc độ planner" trong file bảng. Planner dừng theo giới hạn 5 s nên nhiều bài khó thất bại hơn: M3 thành công 2449/3000, lượt 75 map trên cùng kịch bản là 2711/3000. **Không dùng success và thời gian của lượt này.**
+- Các tỉ số trên vẫn đúng vì so trên cùng đường. Nhưng ở narrow_20, blobs_40, flappy_10_gap2 tập thành công nghiêng về bài dễ.
+- Sau lượt này đã thêm `--canary` cho thí nghiệm dài.

@@ -23,6 +23,7 @@ Tài liệu trả lời:
 Số liệu single robot của đồ án lấy từ lần 9 trong [KET_QUA_REPRODUCE.md](KET_QUA_REPRODUCE.md). Code single robot: [HUONG_DAN_RRT-FConnect.md](HUONG_DAN_RRT-FConnect.md). Lệnh chạy: mục 7 của [HowToRunCode.md](HowToRunCode.md).
 
 **Mục lục**
+0. [Đọc nhanh: phần multi robot từ đầu tới giờ](#0-đọc-nhanh-phần-multi-robot-từ-đầu-tới-giờ)
 1. [Bài toán](#1-bài-toán)
 2. [Tiêu chí đánh giá](#2-tiêu-chí-đánh-giá)
 3. [Kịch bản và phân loại thất bại](#3-kịch-bản-và-phân-loại-thất-bại)
@@ -34,6 +35,174 @@ Số liệu single robot của đồ án lấy từ lần 9 trong [KET_QUA_REPRO
 9. [Hướng dẫn làm tiếp và bảng theo dõi](#9-hướng-dẫn-làm-tiếp-và-bảng-theo-dõi)
 10. [Câu hỏi cần chốt](#10-câu-hỏi-cần-chốt)
 11. [Tài liệu tham khảo](#11-tài-liệu-tham-khảo)
+
+---
+
+## 0. Đọc nhanh: phần multi robot từ đầu tới giờ
+
+Mục này kể lại toàn bộ phần multi robot theo thứ tự: bài toán, chương trình chạy ra sao, mỗi bước dùng thuật toán gì và nằm ở file nào, đã làm gì và đạt được gì, rồi làm gì tiếp. Các mục 1–11 giữ phần chi tiết và lập luận. Cập nhật 22/11/2026.
+
+### 0.1. Bài toán trong một đoạn
+
+Có một bản đồ 200 × 200 m (lưới ô 0,5 m) và N robot hình tròn, bán kính r = 0,25 m. Mỗi robot có điểm đầu và điểm đích. **Giai đoạn 1** (đang làm) tìm cho mỗi robot một đường đi tránh vật cản, rồi chỉ ra **vùng giao nhau**: những đoạn mà hai đường đi cách nhau dưới D = 2r + lề 0,1 m = **0,6 m**. Ở đó hai robot có thể đụng nhau nếu đi qua cùng lúc. Giai đoạn 1 chưa có thời gian hay vận tốc. **Giai đoạn 2** (làm sau) mới quyết định robot nào qua vùng trước, ai chờ, chờ bao lâu.
+
+Hai đường được phép đi gần nhau. Mục tiêu là lập nhanh, đường ngắn, **ít vùng giao nhau**, vì mỗi vùng là một việc giai đoạn 2 phải xử lý. Planner dùng cho từng robot là RRT-FConnect, phương pháp của paper chính, đã reproduce ở phần single robot.
+
+### 0.2. Chương trình chạy ra sao
+
+```
+generate_multi_scenarios.py      sinh kịch bản: điểm đầu/đích cho N robot, kiểm tra có lời giải
+        │  scenarios/<env>/map_K.json
+        ▼
+run_multi_experiments.py         mỗi bản đồ một lần roslaunch; bỏ qua bản đồ đã xong; --canary đo tốc độ máy
+        │
+        ▼
+multi_robot_node (C++)           với mỗi kịch bản, mỗi phương pháp M0–M4, mỗi robot:
+        │                          khôi phục bản đồ → chặn ô (tuỳ phương pháp) → BFS → planner → [rút gọn I3]
+        │                        rồi tìm vùng giao nhau giữa mọi cặp đường, ghi JSON
+        │  results/<env>/map_K_result.json
+        ▼
+check_multi_paths.py             kiểm tra độc lập bằng hình học riêng: đúng đầu/đích, cách vật cản,
+        │                        có vùng ⇔ hai đường gần hơn D, giữ chỗ, M4 tách hẳn
+        ▼
+report_multi_results.py,         bảng, CI bootstrap, hình
+analyze_shortcut.py, plot_multi_paths.py
+```
+
+### 0.3. Từng bước: làm gì, thuật toán gì, ở đâu
+
+**(1) Bản đồ cho robot có kích thước.** Planner coi robot là một điểm. Để một điểm đi được mà robot thật không đụng vật cản, ta **nới vật cản** thêm D/2 = 0,3 m.
+- `OccMap::inflateXY` ([occ_map.cpp](../src/occ_grid/src/occ_map.cpp)) chặn mọi ô có hình vuông cách hình vuông của một ô vật cản dưới 0,3 m. Như vậy mọi điểm trong ô còn trống đều cách vật cản ít nhất 0,3 m, không cần cộng bù sai số lưới.
+- `saveBase` lưu bản đồ đã nới; `restoreBase` khôi phục trước mỗi lần gọi planner.
+- `blockDisc` và `blockPath` chặn thêm ô quanh một điểm hoặc một đường. Một ô bị chặn khi khoảng cách chính xác từ đoạn thẳng tới hình vuông của ô nhỏ hơn D (cắt đoạn theo Liang–Barsky, rồi xét đầu mút và góc ô).
+- `connectedXY` là BFS 4 hướng trên lưới, dùng để biết còn lối từ đầu tới đích không trước khi gọi planner. RRT không tự biết bài vô nghiệm, nên nếu không có BFS nó sẽ chạy tới hết giới hạn thời gian.
+- Mọi hàm này chỉ sửa mảng `occupancy_buffer_`, nên planner hỏi bản đồ (`isStateValid`) như cũ và tự "thấy" phần bị chặn.
+
+**(2) Planner.** Có hai planner:
+- RRT-Connect: [brrt.h](../src/path_finder/include/path_finder/brrt.h), baseline.
+- RRT-FConnect: [SOF_brrt_simple_case3.h](../src/path_finder/include/path_finder/SOF_brrt_simple_case3.h), cấu hình `paper_table1_final.json`. Thuật toán giữ nguyên, chỉ thêm ba thứ:
+  - **seed cố định**, để cùng seed ra cùng đường. Seed của robot k là `1 + 1000003·scenario + 10007·trial + 101·k + 7·lần thử`, giống nhau cho mọi phương pháp;
+  - **giới hạn thời gian** 5 s mỗi lần gọi, 60 s cho cả N robot;
+  - **giải phóng cây kd** sau mỗi lần gọi, vì code cũ rò bộ nhớ.
+
+**(3) Các phương pháp.** Tất cả nằm trong `runOne` của [multi_robot_node.cpp](../src/path_finder/src/multi_robot_node.cpp). Tên trong dữ liệu là `<planner>+<chế độ>`.
+
+| Mã | Tên | Cách làm |
+|---|---|---|
+| M0 | `connect+independent` | Mỗi robot tự lập đường bằng RRT-Connect, không biết robot khác |
+| M1 | `fconnect+independent` | Như M0, dùng RRT-FConnect |
+| M2 | `connect+reserve` | M0 + **giữ chỗ**: khi lập cho robot k, chặn đĩa bán kính D quanh điểm đầu và đích của mọi robot khác, để không đường nào đi qua chỗ robot khác đang đứng. Nếu chặn làm robot k hết lối thì bỏ giữ chỗ cho riêng robot đó (`reserve_dropped`) |
+| M3 | `fconnect+reserve` | M1 + giữ chỗ. **Phương pháp chính** |
+| M4 | `fconnect+separated` | Giữ chỗ, và đường đã lập của robot trước được chặn như vật cản với bề rộng D, nên các đường **tách hẳn nhau**. Lập robot có đường thẳng ngắn trước. Robot nào bị chặn hết lối thì đưa lên đầu rồi lập lại, tối đa N + 1 lần. Không cần giai đoạn 2, nhưng hay thất bại |
+| M7 | M3 + `--shortcut` | M3 rồi rút gọn đường (I3, bước 6) |
+
+Mọi phương pháp chạy xen kẽ trên cùng kịch bản với cùng seed, để sự thay đổi tốc độ máy ảnh hưởng đều lên tất cả.
+
+**(4) Kịch bản.** [generate_multi_scenarios.py](../generate_multi_scenarios.py) sinh 5 loại kịch bản:
+- `random_50`, `random_150`: điểm ngẫu nhiên, đầu và đích cách nhau ≥ 50 hoặc 150 m;
+- `parallel`: đi từ dải dưới lên dải trên, cùng thứ tự trái phải;
+- `crossing`: như `parallel` nhưng đích đảo thứ tự, nên các đường buộc phải cắt nhau;
+- `swap`: như `parallel` nhưng xen kẽ robot đi ngược chiều, nên có vùng đối đầu.
+
+Mỗi kịch bản được kiểm tra khi sinh: điểm nằm trong ô trống, các điểm cách nhau đủ xa, và từng robot vẫn còn lối khi giữ chỗ cho mọi robot khác (BFS). Thí nghiệm dùng N = 2, 4, 8, 16 trên 15 môi trường × 5 bản đồ (mục 3).
+
+**(5) Tìm vùng giao nhau.** `findConflictZones` trong [conflict_zones.h](../src/path_finder/include/path_finder/multi/conflict_zones.h); điểm trên đường đặt bằng `resample` trong [path_utils.h](../src/path_finder/include/path_finder/multi/path_utils.h). Với mỗi cặp đường A, B:
+1. **Đặt điểm** dọc mỗi đường cách nhau 0,1 m, **cộng tất cả các đỉnh** của đường (từ 22/11; trước đó bỏ đỉnh, xem mục 8, "Sửa lỗi bỏ sót vùng").
+2. Bỏ qua cặp mà hai hình chữ nhật bao cách nhau quá D.
+3. Với mỗi điểm của A, tìm các điểm của B cách nó dưới D. Bảng băm theo ô cỡ D nên chỉ phải xét 9 ô quanh điểm.
+4. Các điểm liên tiếp của A có "hàng xóm" trên B tạo thành một **đoạn**. Hai đoạn cách nhau dưới D trên cả hai đường thì gộp lại, để một robot đi đan theo mép đường kia chỉ tính một vùng.
+5. Mỗi vùng ghi:
+   - khoảng `[vào, ra]` (tính bằng độ dài dọc đường) trên A và trên B;
+   - khoảng cách nhỏ nhất;
+   - điểm đầu hoặc đích nào nằm trong vùng;
+   - chiều đi. Chỉ xét chiều khi vùng dài ≥ 5D, tức hai đường đi song song chứ không chỉ cắt qua. Khi đó dùng tương quan giữa vị trí trên A và vị trí tương ứng trên B: > 0,5 là cùng chiều, < −0,5 là đối đầu, còn lại là cắt nhau.
+6. **Bước bảo đảm** `vertexGuard` (từ 22/11): lấy từng đỉnh của đường này đo chính xác tới các đoạn thẳng của đường kia. Hai đường không cắt nhau luôn gần nhau nhất tại một đỉnh, nên mọi chỗ gần hơn D đều được tìm ra. Chỗ nào bước 3 bỏ sót thì được thêm thành vùng, hoặc nới vùng bên cạnh.
+
+`summarizeZones` tính số liệu cho từng lần chạy:
+- số vùng;
+- số cặp robot có vùng;
+- tổng độ dài vùng;
+- **tỉ lệ chồng chéo**: phần độ dài đường nằm trong ít nhất một vùng, chia cho tổng độ dài. Chỗ nằm trong nhiều vùng chỉ đếm một lần.
+
+Kiểm thử ở [test_multi_zones.cpp](../src/path_finder/test/test_multi_zones.cpp).
+
+**(6) Rút gọn đường (I3, cờ `--shortcut`).** `shortcutPath` trong [shortcut.h](../src/path_finder/include/path_finder/multi/shortcut.h):
+- Đứng ở một đỉnh, xét các đỉnh phía sau. Nhớ đỉnh xa nhất mà đoạn thẳng tới nó còn trống, rồi nhảy tới đó. Một đoạn bị chặn chưa làm dừng việc xét ngay: còn xét thêm tới 10 đỉnh, vì đoạn dài hơn có thể đi vòng qua góc mà đoạn ngắn hơn bị cắt.
+- Lặp lại cả đường tới khi không bỏ được đỉnh nào nữa, tối đa 10 lượt.
+
+Đoạn thẳng được kiểm tra bằng `segmentFreeXY`: duyệt đúng từng ô mà đoạn đi qua (Amanatides–Woo). Khi đoạn đi qua đúng góc ô thì xét cả hai ô bên cạnh. Không dùng `isSegmentValid` của bản đồ, vì hàm đó sai với đoạn dài (mục 5.5). Rút gọn chạy ngay sau planner, trên đúng bản đồ của robot đó, nên ở M4 robot sau tránh đường đã rút gọn. Kiểm thử ở [test_multi_shortcut.cpp](../src/path_finder/test/test_multi_shortcut.cpp).
+
+**(7) Kết quả JSON.** Mỗi lần chạy (kịch bản × phương pháp) ghi:
+- `success`, `fail_class` (mục 3.5);
+- thời gian: `search_time` (planner), `map_time` (chặn ô và BFS), `zone_time`;
+- tổng độ dài, góc quay, số vùng, tỉ lệ chồng chéo;
+- danh sách `zones`;
+- đường của từng robot (`path`).
+
+Khi bật `--shortcut`, file có thêm `path_raw` và các trường `*_raw` của đường gốc, để so trước/sau trong cùng một lần chạy.
+
+**(8) Kiểm tra độc lập.** [check_multi_paths.py](../check_multi_paths.py) không dùng code của planner. Nó đọc bản đồ gốc và đường đã lưu rồi kiểm tra:
+- đường bắt đầu và kết thúc đúng chỗ, độ dài đã lưu khớp;
+- cách vật cản ≥ 0,3 m;
+- **có vùng khi và chỉ khi** hai đường gấp khúc gần nhau hơn D, đo chính xác;
+- giữ chỗ được tôn trọng;
+- M4 tách hẳn.
+
+Phần đo khoảng cách có bản C++ tăng tốc ([multi_check_native.cpp](../multi_check_native.cpp)), đã đối chiếu với bản NumPy. [check_multi_map.py](../check_multi_map.py) so các hàm bản đồ ở bước 1 với một bản viết lại bằng Python, theo từng ô.
+
+**(9) Phân tích và lưu trữ.**
+- [report_multi_results.py](../report_multi_results.py): bảng M0–M4, CI bootstrap theo kịch bản, năm hình.
+- [analyze_shortcut.py](../analyze_shortcut.py): bảng I3.
+- [plot_multi_paths.py](../plot_multi_paths.py): vẽ một lần chạy.
+- [archive_multi_results.py](../archive_multi_results.py): nén và khôi phục dữ liệu thô 75 map trong Git.
+- `recompute_multi_zones` ([recompute_multi_zones.cpp](../src/path_finder/src/recompute_multi_zones.cpp)): tính lại vùng trên đường đã lưu, không chạy lại planner.
+
+### 0.4. Đã làm gì, theo thời gian
+
+| Ngày | Việc | Đạt được |
+|---|---|---|
+| 04/11 | Chốt hai giai đoạn. Viết toàn bộ hạ tầng ở các bước (1)–(5), (7)–(8) | Kiểm thử đạt; bài thử nhỏ 1.500 lần chạy không vi phạm. Tự tìm và sửa 3 lỗi thiết kế (BFS 8 hướng, giới hạn vòng lặp, tiêu chí đối đầu) |
+| 11/11 | Thăm dò 15 môi trường (1,73 giờ), chốt giới hạn 5 s / 60 s, M4 chỉ tới N = 8. Bắt đầu thí nghiệm đầy đủ | |
+| 16/11 | Xong 75 map (70.110 lần chạy, khoảng 3,6 ngày máy), chạy lại một map bị nhiễu, kiểm tra toàn bộ, lập bảng | Kết quả ở 0.5. Kiểm tra độc lập tìm ra 24 lần chạy thiếu vùng |
+| 21/11 | Tìm nguyên nhân 24 lỗi. Viết I3 và chạy M0–M3 trên map_0 × 15 môi trường | Phát hiện raycaster sai trên đoạn dài |
+| 22/11 | Phân tích I3; thêm `--canary`; sửa lỗi vùng (`resample` giữ đỉnh, `vertexGuard`), thêm kiểm thử và `recompute_multi_zones`; tính lại vùng cho 75 + 15 map | I3: đường −17%, số vùng −49%. Kiểm thử vùng: 0 sai trên 6.000 cặp ngẫu nhiên. Kiểm tra độc lập sau khi tính lại: **0 vi phạm**, nên **1.9 xong** |
+
+### 0.5. Kết quả chính đến nay
+
+Số liệu 75 map sau khi sửa lỗi vùng (22/11), lấy từ [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md) và [bảng mới](data/multi_full_rezoned/tables.md). Success tính trên N = 2–16, sau kiểm tra độc lập (0 vi phạm):
+
+| Mã | Success | Ghi chú |
+|---|---|---|
+| M0 | 84,2% | Baseline RRT-Connect |
+| M1 | 85,4% | |
+| M2 | 84,1% | |
+| M3 | 85,2% | |
+| M4 | 33,5% (chỉ N ≤ 8) | 59% với N = 2, 10% với N = 8 |
+
+- **RQ1: RRT-FConnect so với RRT-Connect** (M1/M0, trên các ca cả hai thành công):
+  - lập nhanh hơn 10%, đường ngắn hơn 2%;
+  - số vùng giảm 9%, nhưng độ dài nằm trong vùng lại tăng 10%;
+  - chậm hơn trên flappy.
+
+  Chỉ đúng một phần giả thuyết.
+- **RQ2: giữ chỗ** (M3/M1): số vùng chứa điểm đầu/đích về 0, chỉ tốn thêm khoảng 1,5% thời gian.
+- **RQ4: tách hẳn đường** (M4/M3):
+  - success giảm rất nhanh theo N;
+  - khi thành công thì tốn 5,6 lần thời gian và đường dài hơn 10%.
+
+  Nghĩa là nên cho đường đi gần nhau rồi phối hợp ở giai đoạn 2.
+- **I3: rút gọn đường** (M7/M3):
+  - đường ngắn hơn 17%, góc quay còn 6%, số vùng giảm một nửa;
+  - số cặp robot có xung đột gần như giữ nguyên.
+
+  Rút gọn gộp vùng vụn, không tách được các đường.
+
+### 0.6. Tiếp theo
+
+Xem mục 9, "Tình hình 22/11 và việc tiếp theo":
+1. Commit phần tài liệu và dữ liệu mới, push branch.
+2. Họp GVHD.
+3. **I1**: planner biết đường của robot khác. Đây là đóng góp chính, vì đó là cách duy nhất trong danh sách có thể làm các đường tự tách ra.
 
 ---
 
@@ -313,7 +482,8 @@ Giai đoạn 2 (phối hợp, làm sau)
 - Giữ chỗ không phụ thuộc thứ tự lập đường, nên các robot lập độc lập với nhau.
 
 **A2. Vùng giao nhau.**
-- Lấy điểm trên mỗi đường cách nhau 0.1 m. Với mỗi cặp đường, điểm nào cách đường kia dưới `D` thì thuộc vùng. Sai số do dùng điểm thay cho đường thẳng khoảng 2 mm.
+- Lấy điểm trên mỗi đường cách nhau 0.1 m, cộng mọi đỉnh của đường. Với mỗi cặp đường, điểm nào cách điểm của đường kia dưới `D` thì thuộc vùng. So điểm thì khoảng cách bị đo dư, tới khoảng 2 mm. Bản trước 22/11 bỏ đỉnh, nên ở góc nhọn bị dư tới 0,05 m và bỏ sót 24 vùng trong 75 map.
+- Bước bảo đảm `vertexGuard` đo chính xác từ mọi đỉnh của đường này tới các đoạn của đường kia. Chỗ nào gần hơn `D` mà bước trên bỏ sót thì thêm thành vùng, hoặc nới vùng bên cạnh. Vì vậy một cặp đường có vùng **đúng khi và chỉ khi** hai đường gấp khúc gần nhau hơn `D`.
 - Hai đoạn liền nhau được gộp thành một vùng nếu chúng cách nhau dưới `D` trên cả hai đường, để một robot đi đan theo mép đường kia chỉ tính là một vùng.
 - Mỗi vùng ghi: khoảng `[vào, ra]` trên hai đường, khoảng cách nhỏ nhất, chiều (cùng chiều, đối đầu, hoặc chỉ cắt nhau), và điểm đầu, đích nào nằm trong vùng. Giai đoạn 2 lấy dữ liệu trực tiếp từ đây.
 
@@ -338,7 +508,7 @@ Mọi phần thêm đặt sau cờ JSON, mặc định là RRT-FConnect gốc, n
 |---|---|---|---|
 | I1 | **Planner biết đường của robot khác** | Lập lần lượt, coi đường đã có của các robot trước là "vật cản mềm": tia LEA đi gần đường đó coi như ngắn hơn, nên sector đó ít được chọn; APF thêm lực đẩy nhẹ. Nhờ vậy các đường tự tách ra khi có lối khác, nhưng vẫn đi chung được khi chỉ có một khe | Số vùng, tỉ lệ chồng chéo, độ dài tăng thêm, thời gian lập |
 | I2 | Heuristic biết tường | Trong `computeH`, thay khoảng cách đường thẳng tới start, goal bằng khoảng cách trên lưới (BFS, tính lại cho mỗi robot) | Thời gian lập trên flappy/rooms, nơi RRT-FConnect đang chậm hơn RRT-Connect |
-| I3 | Rút gọn đường | Code hiện không rút gọn đường, nên đường RRT gấp khúc, dài hơn và dễ chồng chéo hơn mức cần. Rút gọn bằng `isSegmentValid` trên bản đồ của robot đó | Tổng độ dài, độ trơn, số vùng |
+| I3 | Rút gọn đường (**đã làm 22/11**, mục 8, "Kết quả I3") | Đường RRT gấp khúc, dài hơn và dễ chồng chéo hơn mức cần. Sau khi planner trả đường, nối thẳng các đỉnh nhìn thấy nhau trên bản đồ của chính robot đó. Kiểm tra đoạn bằng duyệt ô chính xác (`segmentFreeXY`), **không** dùng `isSegmentValid`: raycaster gốc sai trên đoạn dài | Tổng độ dài, độ trơn, số vùng |
 
 I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ chế lấy mẫu có định hướng (LEA, APF) để giảm chồng chéo, mà vẫn không có thời gian trong cây. Có I1 thì thứ tự lập đường mới có ý nghĩa ở giai đoạn 1, và cần so các cách chọn thứ tự (mục 4.3).
 
@@ -346,7 +516,9 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 
 - **Giai đoạn 1 đứng một mình chưa an toàn** (mục 1.2). Phải nêu rõ trong báo cáo nếu đồ án dừng ở giai đoạn này.
 - **Không có I1 thì M1 gần như N lần single robot.** Phần nghiên cứu của giai đoạn 1 nằm ở việc đo chồng chéo và giảm nó.
-- **Đường RRT gấp khúc làm số vùng tăng mạnh.** Khi đi chung hành lang, hai đường chạm rồi rời nhau liên tục: trong bài thử nhỏ, flappy_10 có trung bình khoảng 12 vùng mỗi cặp xung đột, narrow_10 khoảng 8, blobs_10 chưa tới 2. Một ca narrow_10 với 8 robot có 196 vùng trong 27 cặp. Nhiều vùng ngắn như vậy làm giai đoạn 2 phức tạp không cần thiết, nên I3 có thể có ích hơn dự tính.
+- **Đường RRT gấp khúc làm số vùng tăng mạnh.** Khi đi chung hành lang, hai đường chạm rồi rời nhau liên tục: trong bài thử nhỏ, flappy_10 có trung bình khoảng 12 vùng mỗi cặp xung đột, narrow_10 khoảng 8, blobs_10 chưa tới 2. Một ca narrow_10 với 8 robot có 196 vùng trong 27 cặp. Nhiều vùng ngắn như vậy làm giai đoạn 2 phức tạp không cần thiết, nên I3 có thể có ích hơn dự tính. *22/11: I3 giảm một nửa số vùng, nhưng gần như không giảm số cặp robot có xung đột; tách các đường ra là việc của I1.*
+- **Raycaster của bản đồ sai trên đoạn dài** (phát hiện 21/11). `OccMap::isSegmentValid` đi theo hiệu chỉ số ô đầu/cuối chứ không theo đúng hướng đoạn thẳng ([raycast.cpp](../src/occ_grid/src/raycast.cpp), dòng 281), nên trên đoạn dài hàng chục mét có thể bỏ qua ô vật cản. Cạnh của planner chỉ dài 0,5–1 m nên chưa gây lỗi (khoảng cách tới vật cản nhỏ nhất trong 75 map là 0,465 m ≥ 0,30 m). Không sửa raycaster để planner giữ đúng hành vi đã reproduce; code mới cần kiểm tra đoạn dài thì dùng `segmentFreeXY` trong `multi/shortcut.h`.
+- **Tốc độ laptop thay đổi mạnh trong lúc chạy dài.** Lượt I3 (21/11) chậm khoảng 2,5 lần trong gần cả ngày dù máy được giữ thức; planner dừng theo giới hạn 5 s nên cả success cũng sai theo. Từ 22/11, `run_multi_experiments.py --canary` đo tốc độ trước và sau mỗi bản đồ và dừng khi máy chậm (mục 9, "Quy ước làm việc").
 - **Heuristic chọn cặp không biết tường.** Heuristic dùng khoảng cách đường thẳng. Ở single robot, trên flappy/rooms số vòng lặp chỉ giảm 18–45% so với RRT-Connect, trong khi mỗi vòng tốn khoảng gấp đôi, nên RRT-FConnect chậm hơn tới 1.9 lần (riêng rooms_20 ngang). I2 nhắm vào điểm này.
 - **Lưới thô tốn chỗ** (mục 3.3, 3.4). Lưới 0.5 m buộc phải dùng robot nhỏ và bỏ các bản đồ 40% trừ blobs. Lưới mịn hơn phải sinh lại bản đồ, vì `.pcd` hiện có điểm cách nhau 0.5 m.
 - **Khác với số liệu single robot.** Nới vật cản làm bản đồ khác đi, nên số liệu giai đoạn 1 không so trực tiếp được với lần reproduce (robot dạng điểm).
@@ -394,6 +566,10 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 | Đường và vùng giao nhau | `multi/path_utils.h`, `multi/conflict_zones.h` | Không phụ thuộc ROS. Kiểm thử: `test/test_multi_zones.cpp` |
 | Node, launch | `multi_robot_node.cpp`, `multi_robot.launch` | Chạy mọi phương pháp xen kẽ trên cùng kịch bản, cùng seed |
 | Script | `multi_common.py`, `generate_multi_scenarios.py`, `run_multi_experiments.py`, `check_multi_paths.py`, `check_multi_map.py`, `analyze_multi.py`, `plot_multi_paths.py` | |
+| Báo cáo, lưu trữ (16/11) | `report_multi_results.py`, `archive_multi_results.py`, `multi_check_native.cpp`, `validate_multi_check_native.py` | Bảng và CI; nén dữ liệu thô vào Git; bộ đo khoảng cách C++ cho bộ kiểm tra, đã đối chiếu với NumPy |
+| Sửa lỗi vùng (22/11) | `multi/path_utils.h` (`resample` giữ đỉnh), `multi/conflict_zones.h` (`vertexGuard`), `src/recompute_multi_zones.cpp` | Tính lại vùng trên đường đã lưu, ghi ra file mới |
+| I3: rút gọn đường (22/11) | `multi/shortcut.h` (`shortcutPath`, `segmentFreeXY`), cờ `shortcut` trong node và launch, `--shortcut` trong `run_multi_experiments.py`, `analyze_shortcut.py` | Mặc định tắt. Kiểm thử: `test/test_multi_shortcut.cpp` |
+| Đo tốc độ máy (22/11) | `--canary` trong `run_multi_experiments.py`, `config/multi_canary.json` | 15 kịch bản cố định chạy trước và sau mỗi bản đồ |
 
 **Trục z.** Planner không giữ z cố định: mẫu ở chế độ khám phá có z ngẫu nhiên (`uniformSamplingOnce` lấy cả z), nên đỉnh của đường có thể nằm ở các lớp z khác nhau. Hai lớp trên sàn của bản đồ giống hệt nhau (đã kiểm tra trên một bản đồ mỗi loại). Vì vậy việc chặn làm trên mọi lớp z, và mọi khoảng cách, độ dài của phần đa robot đều đo trên XY.
 
@@ -420,7 +596,7 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 | M4 | Tách hẳn: RRT-FConnect lập lần lượt, ngắn trước; đường đã lập thành vật cản; bị chặn thì đưa robot đó lên đầu rồi lập lại, tối đa N lần | `fconnect+separated` | Mức nghiêm ngặt nhất, không cần giai đoạn 2. RQ4 |
 | M5 | M3 + I1 | chưa làm | RQ3 |
 | M6 | M3 + I2 | chưa làm | Bản đồ có tường |
-| M7 | M3 + I3 | chưa làm | Độ dài, độ trơn |
+| M7 | M3 + I3 | cờ `--shortcut` (đã làm 22/11) | Độ dài, độ trơn, số vùng |
 
 **Tiêu chí:** như mục 2.
 - Bảng chính: success, tổng độ dài, số vùng giao nhau, tỉ lệ chồng chéo, thời gian lập.
@@ -481,6 +657,47 @@ Nhận xét (mỗi ô chỉ có 1 bản đồ và 1 lần chạy, nên đây là
 
 Bảng M0–M4, CI, năm hình, đối chiếu lượt cũ/mới và định danh toàn bộ vi phạm: [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Bảng chính dùng cùng N = 2,4,8; bản ghi vi phạm được tính là thất bại và loại khỏi thống kê chi phí thành công. Nguyên nhân đã xác minh trên một ca: lấy mẫu đường theo bước 0,1 m cho khoảng cách 0,6023 m trong khi khoảng cách đoạn–đoạn thật là 0,5743 m, làm bỏ sót vùng ở ngưỡng D = 0,6 m.
 
+### Sửa lỗi bỏ sót vùng (22/11/2026)
+
+**Lỗi là gì.** Để biết hai đường có đi gần nhau dưới D = 0,6 m hay không, `findConflictZones` đặt điểm cách nhau 0,1 m dọc mỗi đường rồi so khoảng cách giữa các điểm. Hàm đặt điểm (`resample`) **bỏ mất các đỉnh gốc** của đường. Ở chỗ đường gấp khúc, đỉnh nhô ra nằm giữa hai điểm, nên bị "cắt góc". Ở scenario 187 của `blobs_20/map_0`, hai góc nhọn của robot 2 và 5 thực ra cách nhau 0,574 m, nhưng các điểm gần nhất lại cách nhau 0,602 m > D, nên vùng bị bỏ sót. Mô phỏng lại cho thấy cả 24 vi phạm đều do cùng nguyên nhân này.
+
+**Đã sửa** (commit `9ddc01f`):
+1. `resample` ([path_utils.h](../src/path_finder/include/path_finder/multi/path_utils.h)) giữ lại mọi đỉnh của đường.
+2. Thêm `vertexGuard` ([conflict_zones.h](../src/path_finder/include/path_finder/multi/conflict_zones.h)). Hàm này lấy từng đỉnh của đường này đo **chính xác** tới các đoạn thẳng của đường kia. Hai đường không cắt nhau luôn gần nhau nhất tại một đỉnh của một trong hai đường, nên cách này không bỏ sót chỗ nào gần hơn D. Chỗ nào việc so điểm bỏ sót thì được thêm thành vùng, hoặc nới vùng bên cạnh.
+3. Kiểm thử mới trong `test_multi_zones`:
+   - đúng ca hai góc nhọn của scenario 187;
+   - một góc cách giữa cạnh 0,599 m;
+   - 6.000 cặp đường ngẫu nhiên, một nửa được đẩy tới sát D (±3 mm), so với khoảng cách thật.
+
+   Kết quả: không bỏ sót, không thừa. Khi tắt bước 2, kiểm thử báo 133 cặp bị bỏ sót, tức kiểm thử đủ nhạy.
+4. Công cụ `recompute_multi_zones` tính lại vùng từ các đường đã lưu và ghi ra file mới, không ghi đè file gốc. Planner không bị ảnh hưởng, nên **không phải chạy lại 3,6 ngày**.
+
+**Kết quả (22/11).** Tính lại vùng cho 75 map vào `~/rrt_results/multi/full/analysis/results_rezoned`. `check_multi_paths.py` cho **0 vi phạm trên 53.727 bản ghi**. Số liệu vùng đổi rất ít: tổng số vùng +0,5%, độ dài vùng +0,2–0,3%, chồng chéo +0,0005, nên kết luận RQ1, RQ2, RQ4 giữ nguyên. Bảng mới: [data/multi_full_rezoned](data/multi_full_rezoned/tables.md); chi tiết ở KET_QUA_MULTI_ROBOT.md, mục "Sửa lỗi bỏ sót vùng".
+
+### Kết quả I3: rút gọn đường (21–22/11/2026)
+
+**Làm gì.** Bật `--shortcut`. Sau khi planner trả đường cho một robot, từ mỗi đỉnh nhảy thẳng tới đỉnh xa nhất còn nối được mà không đụng vật cản, trên đúng bản đồ của robot đó (đã nới vật cản, đã giữ chỗ điểm đầu/đích). Kết quả tất định, mỗi lần chạy tốn trung vị 2,8 ms. Đường gốc vẫn được lưu (`path_raw`), nên mỗi lần chạy cho cả số liệu trước và sau trên **cùng một đường**.
+
+**Chạy:** M0–M3, map_0 của 15 môi trường, đủ 200 kịch bản (khoảng 2.400 lần chạy thành công mỗi phương pháp). Bộ kiểm tra độc lập: khoảng cách tới vật cản nhỏ nhất 0,481 m, đạt yêu cầu 0,30 m. Có 2 lần thiếu vùng, do lỗi cũ ở trên.
+
+**Kết quả (M3; M0–M2 gần như giống hệt).** Tỉ số là sau/trước, kèm CI 95%:
+
+| Chỉ số | Sau / trước | Ý nghĩa |
+|---|---|---|
+| Tổng độ dài | 0,834 [0,833; 0,836] | Đường ngắn hơn 17% |
+| Tổng góc quay | 0,062 | Gần như hết gấp khúc |
+| Số vùng | 0,506 [0,497; 0,515] | **Giảm một nửa**, giai đoạn 2 phải xếp ít vùng hơn hẳn |
+| Độ dài nằm trong vùng | 0,696 [0,678; 0,714] | Giảm 30% |
+| Số cặp robot có xung đột | 0,985 | Gần như không đổi: rút gọn gộp các vùng vụn, không tách được các đường |
+| Tỉ lệ chồng chéo (trung bình) | 0,223 → 0,212 | Giảm ít. Ở flappy giảm mạnh (flappy_10: 0,43 → 0,34); ở blobs và rooms tăng nhẹ (blobs_40: 0,19 → 0,23), vì đường thẳng hơn dồn vào cùng một lối |
+
+**Kết luận:** I3 có ích và rẻ: đường ngắn hơn, trơn hơn, số vùng giảm một nửa. Nhưng I3 không giải quyết việc các đường đi chung lối; đó là mục tiêu của I1.
+
+**Lưu ý về số liệu:**
+- Laptop chạy chậm khoảng 2,5 lần trong gần cả lượt chạy. Cùng số vòng lặp, tốn 22,0 s thay vì 8,8 s; đo lại sau đó thì bình thường. Planner dừng theo giới hạn 5 s nên nhiều bài khó thất bại hơn lượt 75 map. Vì vậy **không dùng success và thời gian của lượt này**.
+- Các tỉ số hình học trên vẫn đúng, vì chúng so trước/sau trên cùng đường. Ở narrow_20, blobs_40 và flappy_10_gap2 còn ít ca thành công (29, 75, 86), nghiêng về bài dễ.
+- Vùng đã tính lại bằng code đã sửa. Kiểm tra độc lập: 9.708 bản ghi, 0 vi phạm. Bảng: [docs/data/i3](data/i3/tables.md), tạo bằng `analyze_shortcut.py`.
+
 ---
 
 ## 9. Hướng dẫn làm tiếp và bảng theo dõi
@@ -491,6 +708,11 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 - Mỗi giai đoạn làm trên một branch tách từ `main`. Giai đoạn 1: `multi-path-planning`. Xong và kiểm thử rồi mới gộp vào `main`.
 - Thay đổi trong planner đặt sau cờ JSON, mặc định là hành vi cũ. Trước khi gộp, chạy kiểm thử hồi quy: cùng seed phải cho cùng kết quả.
 - Đo thời gian bằng đồng hồ đơn điệu. Trước thí nghiệm dài, kiểm tra đồng hồ WSL (mục 2b của [HowToRunCode.md](HowToRunCode.md)).
+- **Thí nghiệm dài thì bật `--canary src/path_finder/config/multi_canary.json`** trong `run_multi_experiments.py`. Trước và sau mỗi bản đồ, script chạy lại 15 kịch bản cố định (khoảng 13 s) và so thời gian mỗi vòng lặp với lần đo đầu:
+  - Máy chậm hơn 15% trước khi vào bản đồ: chờ 5 phút rồi đo lại; sau 6 lần vẫn chậm thì dừng.
+  - Máy chậm sau khi xong bản đồ: kết quả bản đồ đó được để riêng (`*_result.slow.*.json`) và sẽ chạy lại ở lần sau.
+
+  Nhật ký ghi ở `<out>/_canary/canary_history.txt`.
 - Xong một việc: đánh dấu `[x]` và ghi ngày vào bảng, ghi kết quả hoặc vấn đề vào nhật ký tiến độ. Quyết định mới thì ghi vào nhật ký quyết định.
 
 ### Chia việc cho hai người (đề xuất)
@@ -523,6 +745,13 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 
 **Đã chạy đủ 75 bản đồ, kiểm tra và lập báo cáo (16/11).** Lệnh chạy: mục 7 của [HowToRunCode.md](HowToRunCode.md). Kết quả đầy đủ, lượt chạy lại `blobs_20/map_0` và lỗi thiếu vùng xung đột được ghi ở [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Cần xử lý lỗi bộ phát hiện vùng trước khi coi điều kiện kiểm tra độc lập của 1.9 đã đạt, rồi làm I3 (1.12).
 
+**Tình hình 22/11 và việc tiếp theo, theo thứ tự:**
+1. ~~Đóng 1.9~~ **xong 22/11**: kiểm tra lại cho 0 vi phạm; bảng mới ở `docs/data/multi_full_rezoned`, bảng 16/11 giữ nguyên.
+2. ~~Chốt bảng I3~~ **xong 22/11**: KET_QUA_MULTI_ROBOT.md, mục "I3".
+3. **Họp GVHD (C.3):** báo kết quả 75 map và I3, chốt mục 10, và hỏi có cần dòng M7 trong bảng chính 75 map không. Nếu cần, viết thêm chế độ rút gọn trên đường đã lưu (vài giờ); không chạy lại 3 ngày.
+4. **I1 (1.10), đóng góp chính.** I3 đã cho thấy rút gọn gộp được vùng vụn nhưng không tách được các đường (số cặp xung đột gần như giữ nguyên). Muốn các đường tách ra thì planner phải biết đường của robot khác. Nên làm I1 trên nền M3 + I3.
+5. Song song: đọc tài liệu (C.4), viết chương reproduce (R.2).
+
 **Xong khi:**
 - không nới, không chặn thì single robot chạy như trước: cùng seed cho cùng kết quả, chi phí mỗi vòng không đổi quá mức nhiễu;
 - `check_multi_map.py` và `check_multi_paths.py` không báo sai;
@@ -539,10 +768,10 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 1.6 | Kiểm tra độc lập, phân tích, vẽ hình | 2 ngày | [x] 04/11 | Vẽ bằng `plot_multi_paths.py` thay cho RViz, để dùng được trong báo cáo |
 | 1.7 | Bản đồ khe 2, 4, 6 m | 0.5–1 ngày | [x] 04/11 | Chỉ flappy, rooms (mục 3.4). Lưu ở `dataset_maps_gap.tar.gz` |
 | 1.8 | Chạy thăm dò, chốt giới hạn | 1 ngày | [x] 11/11 | 15/15 môi trường, 1,73 giờ. Giữ 5 s / 60 s, M4 đến N = 8. Kết quả: mục 8, "Kết quả thăm dò" |
-| 1.9 | Thí nghiệm RQ1, RQ2, RQ4 (M0–M4) | khoảng 3,6 ngày máy | [ ] | 16/11: đã chạy 75/75 map, chạy lại `blobs_20/map_0`; bảng và hình ở [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Kiểm tra độc lập phát hiện thiếu vùng xung đột, nên chưa đạt điều kiện nghiệm thu của mục này |
+| 1.9 | Thí nghiệm RQ1, RQ2, RQ4 (M0–M4) | khoảng 3,6 ngày máy | [x] 22/11 | 16/11: đã chạy 75/75 map, chạy lại `blobs_20/map_0`; bảng và hình ở [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Kiểm tra độc lập phát hiện 24 bản ghi thiếu vùng. 22/11: sửa lỗi (`9ddc01f`), tính lại vùng trên đường đã lưu: 0 vi phạm. Bảng mới `docs/data/multi_full_rezoned` |
 | 1.10 | I1: planner biết đường của robot khác, kèm so các cách chọn thứ tự | 3–4 ngày | [ ] | Đóng góp chính |
 | 1.11 | I2: heuristic biết tường | 2 ngày | [ ] | |
-| 1.12 | I3: rút gọn đường | 1 ngày | [ ] | Làm trước vì rẻ, và số vùng hiện rất cao do đường gấp khúc (5.5) |
+| 1.12 | I3: rút gọn đường | 1 ngày | [x] 22/11 | Cờ `--shortcut`. M0–M3 trên map_0 × 15 môi trường: độ dài −17%, số vùng −49%, số cặp xung đột gần như không đổi. Vùng đã tính lại bằng code đã sửa. Mục 8, "Kết quả I3" |
 | 1.13 | Thí nghiệm RQ3 | 2 ngày | [ ] | |
 
 ### Giai đoạn 2: phối hợp (khoảng 3 tuần, chi tiết hoá khi tới)
@@ -575,6 +804,11 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 11/11/2026 | Giữ giới hạn 5 s mỗi lần gọi planner, 60 s cho cả N robot; M4 chỉ chạy khi N ≤ 8 | Thăm dò; mục 8, "Kết quả thăm dò" | |
 | 11/11/2026 | Thí nghiệm đầy đủ: 1 lần chạy mỗi kịch bản thay vì 5, giữ 5 bản đồ × 10 kịch bản; chạy một tiến trình, không sửa code để chạy song song | Bản 5 lần chạy cần 16–31 ngày máy; bản này khoảng 3,6 ngày | |
 | 16/11/2026 | Bảng đầy đủ dùng lượt chạy lại `blobs_20/map_0`; giữ nguyên dữ liệu gốc. Các bản ghi vi phạm kiểm tra độc lập tính là thất bại, không đưa vào chi phí thành công | Kiểm tra 53.727 bản ghi phát hiện 24 bản ghi thiếu vùng; [báo cáo](KET_QUA_MULTI_ROBOT.md) | |
+| 22/11/2026 | Sửa lỗi bỏ sót vùng bằng cách tính lại vùng trên đường đã lưu, không chạy lại planner. Kết quả mới ghi vào thư mục mới, không ghi đè dữ liệu và bảng ngày 16/11 | Planner không đổi; chỉ bước tìm vùng sai | |
+| 22/11/2026 | I3 kiểm tra đoạn bằng duyệt ô chính xác (`segmentFreeXY`), không dùng `isSegmentValid` | Lượt thử đầu với `isSegmentValid` có 43/138 lần chạy đi gần vật cản 0,168–0,296 m (< 0,30 m) | |
+| 22/11/2026 | Đánh giá I3 trên map_0 × 15 môi trường, M0–M3, so trước/sau trên cùng đường; không chạy đủ 75 map | Tỉ số có CI hẹp (±1%); chạy thêm 60 map tốn gần 3 ngày máy | Claude đề xuất, chờ nhóm xác nhận |
+| 22/11/2026 | I3 làm trên `multi-path-planning` (gộp từ branch `i3-shortcut`) | I3 thuộc giai đoạn 1 | |
+| 22/11/2026 | Không dùng success và thời gian của lượt I3 ngày 21/11; thí nghiệm dài từ nay bật `--canary` | Máy chậm khoảng 2,5 lần trong lượt đó (mục 5.5) | |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
@@ -585,6 +819,8 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 04/11/2026 | Chia hai giai đoạn. Làm hạ tầng giai đoạn 1: seed, giới hạn thời gian, giải phóng cây kd, nới và chặn ô, BFS, vùng giao nhau, node, kịch bản, kiểm tra độc lập, phân tích, vẽ, bản đồ khe | Bài thử nhỏ 1500 lần chạy (5 bản đồ, N = 2–8): kiểm tra độc lập 1068 lần thành công, không vi phạm; giữ chỗ đưa số vùng có điểm đầu, đích về 0. Tìm và sửa ba lỗi của chính thiết kế này: BFS 8 hướng, giới hạn 100.000 vòng, tiêu chí đối đầu quá lỏng. Thăm dò mới xong 2/15 môi trường, chưa có kết luận | Chạy nốt thăm dò (1.8) |
 | 11/11/2026 | Chạy nốt thăm dò (1.8); sinh kịch bản đầy đủ; bắt đầu thí nghiệm đầy đủ (1.9) lúc 12:06 | Thăm dò: M0–M3 thành công 88–91%, thất bại dồn vào narrow_20, flappy_10_gap2, blobs_40, rooms_10_gap2; M4 36%, giảm nhanh theo N. Laptop vào Modern Standby nhiều lần trong 12:27–15:07 vì chưa giữ thức (khi đó tưởng chỉ chậm; đính chính 16/11: lượt chạy lại cho thấy cả thời gian lẫn success bị nhiễu); giữ thức từ 15:25. blobs_20/map_1 chạy cùng lúc với một lần kiểm tra khác (15:10–15:22), thời gian của bản đồ này có thể hơi nhiễu | Chờ 1.9 xong (khoảng 15/11); chạy `check_multi_paths.py`, `analyze_multi.py`; cân nhắc chạy lại blobs_20/map_1 |
 | 16/11/2026 | Đọc log 75/75 map; chạy lại `blobs_20/map_0` trong 21 phút; kiểm tra toàn bộ, lập bảng M0–M4 và năm hình | 53.727 bản ghi được kiểm tra, 24 bản ghi thiếu vùng, không thiếu đường; clearance nhỏ nhất 0,465 m. Bảng tính success sau kiểm tra. [Kết quả và chẩn đoán](KET_QUA_MULTI_ROBOT.md) | Sửa bỏ sót vùng do lấy mẫu, kiểm thử hồi quy và tái tính vùng trên đường đã lưu; sau đó I3 |
+| 21/11/2026 | Xác định nguyên nhân 24 vi phạm (bỏ đỉnh khi lấy mẫu). Viết I3 (`--shortcut`) và chạy M0–M3 trên map_0 × 15 môi trường | Phát hiện raycaster sai trên đoạn dài, nên chuyển sang `segmentFreeXY`. Lượt I3 mất 23,6 giờ thay vì khoảng 14 giờ vì máy chậm khoảng 2,5 lần | Phân tích I3 |
+| 22/11/2026 | Phân tích I3 (`analyze_shortcut.py`); thêm `--canary`; sửa lỗi bỏ sót vùng (`resample` giữ đỉnh, `vertexGuard`), kiểm thử, `recompute_multi_zones`; tính lại vùng cho 75 + 15 map; tạo lại bảng | I3: độ dài −17%, số vùng −49%, số cặp xung đột −1,5%, chồng chéo giảm ít và tăng ở blobs/rooms. Kiểm thử vùng: 0 bỏ sót trên 6.000 cặp ngẫu nhiên. Kiểm tra lại: 0 vi phạm (75 map và I3); số vùng +0,5%, kết luận không đổi. Canary: tỉ số 0,96–0,99 khi máy bình thường, dừng đúng khi ép chậm | Họp GVHD; I1 |
 
 ---
 
