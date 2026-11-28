@@ -34,6 +34,7 @@ def launch(args, pcd, scenarios, result, methods, trials, shortcut, log_path):
         "path_trials:={}".format(args.path_trials),
         "separated_max_n:={}".format(args.separated_max_n),
         "shortcut:={}".format("true" if shortcut else "false"),
+        "order:=" + args.order,
     ]
     with open(log_path, "w") as log:
         subprocess.call(cmd, stdout=log, stderr=subprocess.STDOUT)
@@ -122,6 +123,8 @@ def main():
                    help="save the paths of the first k trials of each scenario (-1 = all); only these can be checked and drawn")
     p.add_argument("--separated-max-n", type=int, default=1000, help="skip the separated methods above this many robots")
     p.add_argument("--shortcut", action="store_true", help="I3: shorten every path on the map it was planned on")
+    p.add_argument("--order", default="index", choices=["index", "short_first", "long_first"],
+                   help="I1: planning order of the aware methods (soft_* in --config set their strength)")
     p.add_argument("--canary", help="scenario file of a small speed check run before and after every map, "
                    "e.g. src/path_finder/config/multi_canary.json; off when not given")
     p.add_argument("--canary-reference", help="reference.json of an earlier run, instead of measuring one at the start")

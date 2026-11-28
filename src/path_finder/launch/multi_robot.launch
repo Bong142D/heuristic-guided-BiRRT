@@ -15,6 +15,8 @@
   <arg name="path_trials" default="1" />
   <arg name="separated_max_n" default="1000" />
   <arg name="shortcut" default="false" />
+  <!-- planning order of aware mode (I1): index, short_first, long_first -->
+  <arg name="order" default="index" />
 
   <arg name="global_env_pcd2_topic" value="/random_forest/all_map" />
   <!-- high enough that the time limit decides, not the iteration count -->
@@ -43,6 +45,7 @@
     <param name="path_trials" value="$(arg path_trials)" type="int" />
     <param name="separated_max_n" value="$(arg separated_max_n)" type="int" />
     <param name="shortcut" value="$(arg shortcut)" type="bool" />
+    <param name="order" value="$(arg order)" type="string" />
 
     <!-- same map and planner settings as test_planners.launch -->
     <param name="occ_map/origin_x" value="-100.0" type="double" />

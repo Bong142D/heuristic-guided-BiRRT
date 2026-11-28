@@ -6,7 +6,7 @@ For every successful run:
   - each path starts at its start and ends at its goal, and its saved length is right;
   - each path stays at least D/2 from the obstacles of the original map;
   - a pair of paths closer than D has a conflict zone, and a pair with a zone is closer than D;
-  - reserve and separated: no path comes closer than D to the start or goal of another robot;
+  - reserve, aware and separated: no path comes closer than D to the start or goal of another robot;
   - separated: no two paths come closer than D.
 
 Exit code 0 = no violation. Example:
@@ -139,7 +139,7 @@ def check_run(run, sc, grid, D):
                 problems.append("robots {} {}: {:.3f} m apart but a zone".format(i, j, d))
             if mode == "separated" and d < D - TOL:
                 problems.append("robots {} {}: {:.3f} m apart in separated mode".format(i, j, d))
-    if mode in ("reserve", "separated") and run.get("reserve_dropped", 0) == 0:
+    if mode in ("reserve", "aware", "separated") and run.get("reserve_dropped", 0) == 0:
         for i in range(n):
             others = [k for k in range(n) if k != i]
             ends = np.concatenate([starts[others], goals[others]])

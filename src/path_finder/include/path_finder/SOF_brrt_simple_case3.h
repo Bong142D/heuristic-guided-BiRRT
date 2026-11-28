@@ -27,6 +27,7 @@ OF SUCH DAMAGE.
 #include "node.h"
 #include "kdtree.h"
 #include "custom_logger.h"
+#include "multi/soft_field.h"
 #include <ros/ros.h>
 #include <utility>
 #include <queue>
@@ -162,6 +163,17 @@ namespace path_plan
     {
       time_limit_ = seconds;
     }
+    // I1 (multi-robot "aware" mode): the paths of the robots planned before this one. With a field,
+    // a metre of a LEA ray near those paths counts only 1 / (1 + cost * w) metres, so the sector
+    // weights and the sampling radius both shrink there, and heuristicSteer pushes the new point
+    // away from them by push * steer_length * w. nullptr, or cost = push = 0: the original planner.
+    // The field must outlive the plan() calls that use it.
+    void set_soft_field(const multi::SoftField *field) { soft_ = field; }
+    void set_soft_param(double cost, double push)
+    {
+      soft_cost_ = std::max(0.0, cost);
+      soft_push_ = std::max(0.0, push);
+    }
     void setVisualizer(const std::shared_ptr<visualization::Visualization> &visPtr)
     {
       vis_ptr_ = visPtr;
@@ -234,6 +246,9 @@ namespace path_plan
     long seed_ = -1;
     long plan_count_ = 0;
     double time_limit_ = 0.0;
+    const multi::SoftField *soft_ = nullptr;
+    double soft_cost_ = 0.0;
+    double soft_push_ = 0.0;
     bool step_mode_ = false;
     int  step_interval_ = 1;
     std::atomic<bool> next_step_{false};
@@ -445,12 +460,25 @@ namespace path_plan
         else
           T_v = Eigen::Vector3d(0, 0, 0);
 
-        return q_new_temp + eta * T_v;
+        return softPush(q_new_temp + eta * T_v, len);
       }
       else
       {
-        return q_new_temp;
+        return softPush(q_new_temp, len);
       }
+    }
+
+    bool softActive() const { return soft_ && !soft_->empty(); }
+
+    Eigen::Vector3d softPush(const Eigen::Vector3d &q, double len) const
+    {
+      if (soft_push_ <= 0.0 || !softActive())
+        return q;
+      const double w = soft_->weight(q.x(), q.y());
+      if (w <= 0.0)
+        return q;
+      const Eigen::Vector2d v = soft_->away(q.x(), q.y());
+      return q + Eigen::Vector3d(v.x(), v.y(), 0.0) * (soft_push_ * len * w);
     }
 
     bool greedySteer(const Eigen::Vector3d &x_near, const Eigen::Vector3d &x_target, vector<Eigen::Vector3d> &x_connects, const double len)
@@ -552,11 +580,13 @@ namespace path_plan
           ray_step_size = 0.1;
       }
 
+      const bool soft = soft_cost_ > 0.0 && softActive();
       for (int i = 0; i < n_rays; ++i)
       {
         double angle = i * (2.0 * M_PI / n_rays);
         Eigen::Vector3d dir(std::cos(angle), std::sin(angle), 0.0);
         double len = 0.0;
+        double soft_len = 0.0; // I1: the length the ray is worth
         Eigen::Vector3d p = x_temp;
 
         while (len < max_dist)
@@ -567,8 +597,10 @@ namespace path_plan
             break;
           }
           len += ray_step_size;
+          if (soft)
+            soft_len += ray_step_size / (1.0 + soft_cost_ * soft_->weight(p.x(), p.y()));
         }
-        ray_lengths[i] = len;
+        ray_lengths[i] = soft ? soft_len : len;
       }
       return ray_lengths;
     }

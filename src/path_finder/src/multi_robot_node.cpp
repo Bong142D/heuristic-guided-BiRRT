@@ -6,20 +6,26 @@
 //   mode:    independent  each robot alone on the static map; paths may touch anything
 //            reserve      also keeps away from the start and goal of every other robot
 //            separated    reserve + earlier paths become obstacles, so that no two paths come closer than D
+//            aware        (I1, fconnect only) reserve + earlier paths become a soft obstacle: the planner
+//                         prefers to keep D away from them but may still go through. Robots are planned
+//                         in the order given by the `order` param; strength from soft_* in the JSON config
 // With shortcut:=true (I3), every path is shortened on the map it was planned on, before the next
 // robot is planned. The planner path is kept as path_raw, with its own length and zones, so that one
-// run gives both sides of the comparison.
+// run gives both sides of the comparison. In aware mode the shortcut also must not make a path
+// cost more near the earlier paths (soft_cost), so that it does not pull the path back into them.
 #include "occ_grid/occ_map.h"
 #include "path_finder/brrt.h"
 #include "path_finder/SOF_brrt_simple_case3.h"
 #include "path_finder/testcase.h"
 #include "path_finder/multi/conflict_zones.h"
 #include "path_finder/multi/shortcut.h"
+#include "path_finder/multi/soft_field.h"
 #include <ros/ros.h>
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <memory>
 #include <numeric>
 #include <random>
 #include <sstream>
@@ -86,6 +92,12 @@ public:
     nh_.param("path_trials", path_trials_, 1);
     nh_.param("separated_max_n", separated_max_n_, 1000);
     nh_.param("shortcut", shortcut_, false);
+    nh_.param("order", order_, std::string("index"));
+    if (order_ != "index" && order_ != "short_first" && order_ != "long_first")
+    {
+      ROS_FATAL("[multi] unknown order '%s' (index, short_first, long_first)", order_.c_str());
+      ros::shutdown();
+    }
     D_ = 2.0 * radius_ + margin_;
 
     std::stringstream names(methods);
@@ -97,6 +109,12 @@ public:
       m.name = item;
       m.fconnect = item.substr(0, plus) == "fconnect";
       m.mode = item.substr(plus + 1);
+      if (m.mode == "aware" && !m.fconnect)
+      {
+        // I1 works through the LEA rays and the APF step, which RRT-Connect does not have
+        ROS_FATAL("[multi] %s: aware mode needs fconnect", item.c_str());
+        ros::shutdown();
+      }
       methods_.push_back(m);
     }
 
@@ -112,6 +130,8 @@ public:
     fconnect_->set_variant(input_.r_max, input_.exploration, input_.knn_k, input_.knn_exact, input_.pool_size, input_.pop_guide);
     fconnect_->set_sampling_variant(input_.reject_invalid_sample, input_.apf_always, input_.explore_trigger, input_.explore_len);
     fconnect_->set_time_limit(time_limit_call_);
+    fconnect_->set_soft_param(input_.soft_cost, input_.soft_push);
+    soft_radius_ = input_.soft_radius > 0 ? input_.soft_radius : D_;
 
     timer_ = nh_.createTimer(ros::Duration(0.5), &MultiRobotRunner::tick, this);
   }
@@ -130,6 +150,9 @@ private:
   int path_trials_; // paths are saved for the first path_trials_ trials of a scenario; < 0 = all
   int separated_max_n_; // separated mode is the costly one: skip it above this many robots
   bool shortcut_;        // I3: shorten each path on the map it was planned on
+  std::string order_;    // planning order of aware mode
+  double soft_radius_;
+  std::unique_ptr<multi::SoftField> soft_; // I1: earlier paths, set while an aware run plans
 
   void tick(const ros::TimerEvent &)
   {
@@ -139,6 +162,8 @@ private:
     // obstacles grow by D/2 and paths stay D apart, so each path owns a lane of width D
     map_->inflateXY(0.5 * D_);
     map_->saveBase();
+    // half an occupancy cell (0.25 m on the 0.5 m maps), so that the weight follows the paths closely
+    soft_.reset(new multi::SoftField(map_->getOrigin().head<2>(), map_->getMapSize().head<2>(), 0.5 * map_->getResolution(), D_, soft_radius_));
     if (!self_test_output_.empty())
       selfTest();
     else
@@ -178,7 +203,10 @@ private:
   // Runs while the map still holds this robot's blocks, so the shorter path is free on the same map.
   PlanCall plan(const Method &m, const Eigen::Vector3d &s, const Eigen::Vector3d &g, long seed)
   {
+    const bool aware = m.mode == "aware";
+    fconnect_->set_soft_field(aware ? soft_.get() : nullptr);
     PlanCall c = m.fconnect ? callPlanner(fconnect_, s, g, seed) : callPlanner(connect_, s, g, seed);
+    fconnect_->set_soft_field(nullptr);
     if (shortcut_ && c.ok)
     {
       auto t0 = std::chrono::steady_clock::now();
@@ -188,9 +216,26 @@ private:
       const Eigen::Vector3d o = map_->getOrigin();
       const double res = map_->getResolution(), z = c.path.front().z();
       auto cellFree = [&](int ix, int iy) { return map_->isStateValid(Eigen::Vector3d(o.x() + (ix + 0.5) * res, o.y() + (iy + 0.5) * res, z)); };
-      c.path = multi::shortcutPath(c.path, [&](const Eigen::Vector3d &p, const Eigen::Vector3d &q) {
+      auto segFree = [&](const Eigen::Vector3d &p, const Eigen::Vector3d &q) {
         return multi::segmentFreeXY(p.head<2>(), q.head<2>(), o.head<2>(), res, cellFree);
-      });
+      };
+      const double cost = input_.soft_cost;
+      if (aware && cost > 0.0 && !soft_->empty())
+      {
+        auto wlen = [&](const Eigen::Vector3d &p, const Eigen::Vector3d &q) { return soft_->weightedLength(p.head<2>(), q.head<2>(), cost); };
+        c.path = multi::shortcutPathIndexed(c.path, [&](const std::vector<Eigen::Vector3d> &cur, int i, int k) {
+          if (!segFree(cur[i], cur[k]))
+            return false;
+          double sub = 0.0;
+          for (int j = i; j < k; ++j)
+            sub += wlen(cur[j], cur[j + 1]);
+          return wlen(cur[i], cur[k]) <= sub + 1e-9;
+        });
+      }
+      else
+      {
+        c.path = multi::shortcutPath(c.path, segFree);
+      }
       c.shortcut_time = seconds(t0);
     }
     return c;
@@ -281,7 +326,17 @@ private:
     }
     else
     {
-      for (int k = 0; k < n; ++k)
+      const bool aware = m.mode == "aware";
+      if (aware)
+      {
+        soft_->clear();
+        if (order_ != "index")
+          std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+            const double la = (starts[a] - goals[a]).norm(), lb = (starts[b] - goals[b]).norm();
+            return order_ == "short_first" ? la < lb : la > lb;
+          });
+      }
+      for (int k : order)
       {
         if (search_time > time_limit_total_)
         {
@@ -290,7 +345,7 @@ private:
         }
         auto t0 = std::chrono::steady_clock::now();
         map_->restoreBase();
-        if (m.mode == "reserve")
+        if (m.mode == "reserve" || aware)
         {
           blockOtherEndpoints(starts, goals, k);
           if (!map_->connectedXY(starts[k], goals[k]))
@@ -310,7 +365,11 @@ private:
         store(k, c);
         if (!c.ok)
           fail_class = "planner_limit";
+        else if (aware)
+          soft_->addPath(c.path);
       }
+      if (aware)
+        soft_->clear();
     }
     map_->restoreBase();
 
@@ -466,6 +525,10 @@ private:
     result["time_limit_call"] = time_limit_call_;
     result["time_limit_total"] = time_limit_total_;
     result["shortcut"] = shortcut_;
+    result["order"] = order_;
+    result["soft_cost"] = input_.soft_cost;
+    result["soft_push"] = input_.soft_push;
+    result["soft_radius"] = soft_radius_;
     result["environment"] = input_.environment;
     result["runs"] = runs;
 

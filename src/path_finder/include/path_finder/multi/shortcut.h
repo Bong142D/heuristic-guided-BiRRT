@@ -70,10 +70,11 @@ namespace multi
   // looking at most `max_fail` vertices past the last one it saw. A failure does not end the scan
   // at once, because a segment that clips a corner can fail while a longer one passes.
   // Repeated until a pass removes nothing, at most `max_passes` times.
-  // valid(p, q) must say whether the straight segment p-q is free; both ends are path vertices.
-  template <typename SegmentValid>
-  std::vector<Eigen::Vector3d> shortcutPath(const std::vector<Eigen::Vector3d> &path, SegmentValid valid,
-                                            int max_fail = 10, int max_passes = 10, ShortcutStats *stats = nullptr)
+  // valid(cur, i, k) must say whether the straight segment cur[i]-cur[k] may replace cur[i..k],
+  // where cur is the path of the current pass.
+  template <typename ReplaceValid>
+  std::vector<Eigen::Vector3d> shortcutPathIndexed(const std::vector<Eigen::Vector3d> &path, ReplaceValid valid,
+                                                   int max_fail = 10, int max_passes = 10, ShortcutStats *stats = nullptr)
   {
     std::vector<Eigen::Vector3d> cur = path;
     for (int pass = 0; pass < max_passes && cur.size() > 2; ++pass)
@@ -91,7 +92,7 @@ namespace multi
         {
           if (stats)
             ++stats->checks;
-          if (valid(cur[i], cur[k]))
+          if (valid(cur, i, k))
           {
             best = k;
             fails = 0;
@@ -111,6 +112,16 @@ namespace multi
       cur.swap(out);
     }
     return cur;
+  }
+
+  // valid(p, q) must say whether the straight segment p-q is free; both ends are path vertices.
+  template <typename SegmentValid>
+  std::vector<Eigen::Vector3d> shortcutPath(const std::vector<Eigen::Vector3d> &path, SegmentValid valid,
+                                            int max_fail = 10, int max_passes = 10, ShortcutStats *stats = nullptr)
+  {
+    return shortcutPathIndexed(
+        path, [&](const std::vector<Eigen::Vector3d> &cur, int i, int k) { return valid(cur[i], cur[k]); },
+        max_fail, max_passes, stats);
   }
 } // namespace multi
 

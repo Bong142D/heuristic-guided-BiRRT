@@ -64,3 +64,7 @@ add_executable(recompute_multi_zones
 add_executable(test_multi_shortcut
   test/test_multi_shortcut.cpp
 )
+
+add_executable(test_multi_soft
+  test/test_multi_soft.cpp
+)
