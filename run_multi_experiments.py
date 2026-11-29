@@ -113,6 +113,8 @@ def main():
     p.add_argument("--scenarios", required=True, help="folder made by generate_multi_scenarios.py")
     p.add_argument("--envs", nargs="*", default=None, help="default: every environment in --scenarios")
     p.add_argument("--maps", type=int, default=5)
+    p.add_argument("--map-ids", type=int, nargs="*", default=None,
+                   help="run only these map numbers instead of 0..maps-1 (e.g. leave out a map used for tuning)")
     p.add_argument("--config", default=os.path.join(REPO, "src/path_finder/config/paper_table1_final.json"))
     p.add_argument("--methods", default=DEFAULT_METHODS)
     p.add_argument("--trials", type=int, default=5)
@@ -140,7 +142,7 @@ def main():
         env_out = os.path.join(args.out, env)
         os.makedirs(env_out, exist_ok=True)
         print("\n[{}]".format(env))
-        for m in range(args.maps):
+        for m in (args.map_ids if args.map_ids is not None else range(args.maps)):
             scenarios = os.path.join(args.scenarios, env, "map_{}.json".format(m))
             pcd = os.path.join(args.dataset_root, env, "map_{}.pcd".format(m))
             if not (os.path.exists(scenarios) and os.path.exists(pcd)):
