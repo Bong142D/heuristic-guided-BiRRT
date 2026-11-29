@@ -268,6 +268,18 @@ python3 analyze_shortcut.py $I/results --baseline $F/analysis/results_rezoned --
 
   Chạy lại đúng lệnh để tiếp tục. `--canary-reference` dùng mốc của một lượt trước. Lần 21/11 không có canary: máy chậm 2,5 lần mà không ai biết.
 
+**I1: planner biết đường của robot khác (mode `aware`).** Cấu hình đã chọn ở [multi_aware.json](../src/path_finder/config/multi_aware.json) (`paper_table1_final.json` cộng `soft_cost` 10, `soft_push` 2, `soft_radius` 0,6, `soft_push_safe`). Với `paper_table1_final.json` (các khoá `soft_*` vắng, tức bằng 0), `fconnect+aware` cho đúng đường của `fconnect+reserve`.
+```bash
+./devel/lib/path_finder/test_multi_soft
+A=~/rrt_results/multi/i1_rq3
+python3 -u run_multi_experiments.py --scenarios $F/scenarios --maps 1 --trials 1   --methods fconnect+reserve,fconnect+aware --config src/path_finder/config/multi_aware.json --order index   --time-limit-call 5 --time-limit-total 60 --shortcut   --canary src/path_finder/config/multi_canary.json --out $A/results
+python3 check_multi_paths.py $A/results --scenarios $F/scenarios
+python3 analyze_aware.py $A/results --out docs/data/i1
+```
+- `--order`: thứ tự lập của mode `aware` (`index`, `short_first`, `long_first`); các mode khác không phụ thuộc thứ tự.
+- `aware` chỉ có cho `fconnect`; `connect+aware` dừng ngay với lỗi.
+- Quét tham số: `analyze_aware_sweep.py` (bảng theo cấu hình) và `aware_cost_split.py` (tách thời gian thành số vòng lặp × thời gian mỗi vòng) trên thư mục sweep; script chạy sweep lưu ở [data/i1_sweep](data/i1_sweep/).
+
 ## Lỗi thường gặp
 
 | Lỗi | Sửa |

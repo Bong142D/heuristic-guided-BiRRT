@@ -94,6 +94,7 @@ analyze_shortcut.py, plot_multi_paths.py
 | M2 | `connect+reserve` | M0 + **giữ chỗ**: khi lập cho robot k, chặn đĩa bán kính D quanh điểm đầu và đích của mọi robot khác, để không đường nào đi qua chỗ robot khác đang đứng. Nếu chặn làm robot k hết lối thì bỏ giữ chỗ cho riêng robot đó (`reserve_dropped`) |
 | M3 | `fconnect+reserve` | M1 + giữ chỗ. **Phương pháp chính** |
 | M4 | `fconnect+separated` | Giữ chỗ, và đường đã lập của robot trước được chặn như vật cản với bề rộng D, nên các đường **tách hẳn nhau**. Lập robot có đường thẳng ngắn trước. Robot nào bị chặn hết lối thì đưa lên đầu rồi lập lại, tối đa N + 1 lần. Không cần giai đoạn 2, nhưng hay thất bại |
+| M5 | `fconnect+aware` | M3 + **I1**: đường của các robot đã lập là "vật cản mềm" cho robot sau (bước 6b). Lập theo thứ tự `--order` |
 | M7 | M3 + `--shortcut` | M3 rồi rút gọn đường (I3, bước 6) |
 
 Mọi phương pháp chạy xen kẽ trên cùng kịch bản với cùng seed, để sự thay đổi tốc độ máy ảnh hưởng đều lên tất cả.
@@ -132,6 +133,16 @@ Kiểm thử ở [test_multi_zones.cpp](../src/path_finder/test/test_multi_zones
 
 Đoạn thẳng được kiểm tra bằng `segmentFreeXY`: duyệt đúng từng ô mà đoạn đi qua (Amanatides–Woo). Khi đoạn đi qua đúng góc ô thì xét cả hai ô bên cạnh. Không dùng `isSegmentValid` của bản đồ, vì hàm đó sai với đoạn dài (mục 5.5). Rút gọn chạy ngay sau planner, trên đúng bản đồ của robot đó, nên ở M4 robot sau tránh đường đã rút gọn. Kiểm thử ở [test_multi_shortcut.cpp](../src/path_finder/test/test_multi_shortcut.cpp).
 
+**(6b) Planner biết đường của robot khác (I1, mode `aware`).** Lập lần lượt theo `--order` (`index`, `short_first`, `long_first`). Sau mỗi robot, đường của nó (đã rút gọn nếu bật `--shortcut`) được thêm vào `SoftField` ([soft_field.h](../src/path_finder/include/path_finder/multi/soft_field.h)):
+- Lưới 0,25 m. Mỗi ô gần đường cũ giữ đoạn thẳng gần tâm ô nhất; truy vấn đo khoảng cách chính xác d tới đoạn đó.
+- Trọng số w = 1 khi d < D (hai robot sẽ xung đột), giảm tuyến tính về 0 ở `soft_radius`.
+
+Planner dùng w ở hai chỗ, đều chỉ trong RRT-FConnect (`set_soft_field`, `set_soft_param` trong [SOF_brrt_simple_case3.h](../src/path_finder/include/path_finder/SOF_brrt_simple_case3.h)):
+- **Tia LEA:** mỗi bước tia trong vùng mềm chỉ tính 1/(1 + `soft_cost`·w) độ dài. Trọng số sector (tỉ lệ với độ dài tia) và bán kính lấy mẫu trong sector đều nhỏ lại, nên mẫu ít rơi vào đường cũ.
+- **APF:** `heuristicSteer` đẩy điểm mới ra xa đường cũ một đoạn `soft_push`·(bước)·w, theo hướng từ điểm gần nhất trên đường cũ.
+
+Đường cũ không phải vật cản: khi chỉ có một lối, robot vẫn đi chung được. Khi bật `--shortcut`, đoạn rút gọn chỉ được nhận nếu độ dài có trọng số ∫(1 + `soft_cost`·w) không lớn hơn đoạn đường nó thay (`shortcutPathIndexed`), để rút gọn không kéo đường quay lại chỗ chung. Tham số `soft_cost`, `soft_push`, `soft_radius` nằm trong JSON config, mặc định 0. Với 0, `aware` cho kết quả giống hệt `reserve` (đã kiểm tra). Kiểm thử ở [test_multi_soft.cpp](../src/path_finder/test/test_multi_soft.cpp).
+
 **(7) Kết quả JSON.** Mỗi lần chạy (kịch bản × phương pháp) ghi:
 - `success`, `fail_class` (mục 3.5);
 - thời gian: `search_time` (planner), `map_time` (chặn ô và BFS), `zone_time`;
@@ -166,6 +177,7 @@ Phần đo khoảng cách có bản C++ tăng tốc ([multi_check_native.cpp](..
 | 16/11 | Xong 75 map (70.110 lần chạy, khoảng 3,6 ngày máy), chạy lại một map bị nhiễu, kiểm tra toàn bộ, lập bảng | Kết quả ở 0.5. Kiểm tra độc lập tìm ra 24 lần chạy thiếu vùng |
 | 21/11 | Tìm nguyên nhân 24 lỗi. Viết I3 và chạy M0–M3 trên map_0 × 15 môi trường | Phát hiện raycaster sai trên đoạn dài |
 | 22/11 | Phân tích I3; thêm `--canary`; sửa lỗi vùng (`resample` giữ đỉnh, `vertexGuard`), thêm kiểm thử và `recompute_multi_zones`; tính lại vùng cho 75 + 15 map | I3: đường −17%, số vùng −49%. Kiểm thử vùng: 0 sai trên 6.000 cặp ngẫu nhiên. Kiểm tra độc lập sau khi tính lại: **0 vi phạm**, nên **1.9 xong** |
+| 29/11 | Viết I1 (mode `aware`, bước 6b), quét tham số trên map_1 (2 vòng, 51 cấu hình, 4 môi trường), so 3 thứ tự lập; chạy RQ3 (M3 và M5, cả hai rút gọn) trên map_0 × 15 môi trường | Sweep: độ dài vùng còn 0,48 lần, đường +3%, thời gian ×1,3; số cặp xung đột không đổi. Thứ tự lập không ảnh hưởng. Kết quả RQ3: mục 8, "Kết quả I1" |
 
 ### 0.5. Kết quả chính đến nay
 
@@ -569,6 +581,7 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 | Báo cáo, lưu trữ (16/11) | `report_multi_results.py`, `archive_multi_results.py`, `multi_check_native.cpp`, `validate_multi_check_native.py` | Bảng và CI; nén dữ liệu thô vào Git; bộ đo khoảng cách C++ cho bộ kiểm tra, đã đối chiếu với NumPy |
 | Sửa lỗi vùng (22/11) | `multi/path_utils.h` (`resample` giữ đỉnh), `multi/conflict_zones.h` (`vertexGuard`), `src/recompute_multi_zones.cpp` | Tính lại vùng trên đường đã lưu, ghi ra file mới |
 | I3: rút gọn đường (22/11) | `multi/shortcut.h` (`shortcutPath`, `segmentFreeXY`), cờ `shortcut` trong node và launch, `--shortcut` trong `run_multi_experiments.py`, `analyze_shortcut.py` | Mặc định tắt. Kiểm thử: `test/test_multi_shortcut.cpp` |
+| I1: planner biết đường robot khác (29/11) | `multi/soft_field.h`, `set_soft_field`/`set_soft_param` và tia, APF trong `SOF_brrt_simple_case3.h`, mode `aware` và param `order` trong node và launch, `shortcutPathIndexed` trong `multi/shortcut.h`, khoá `soft_cost`/`soft_push`/`soft_radius` trong `testcase.h`, `--order` trong `run_multi_experiments.py` | Mặc định tắt. Kiểm thử: `test/test_multi_soft.cpp` |
 | Đo tốc độ máy (22/11) | `--canary` trong `run_multi_experiments.py`, `config/multi_canary.json` | 15 kịch bản cố định chạy trước và sau mỗi bản đồ |
 
 **Trục z.** Planner không giữ z cố định: mẫu ở chế độ khám phá có z ngẫu nhiên (`uniformSamplingOnce` lấy cả z), nên đỉnh của đường có thể nằm ở các lớp z khác nhau. Hai lớp trên sàn của bản đồ giống hệt nhau (đã kiểm tra trên một bản đồ mỗi loại). Vì vậy việc chặn làm trên mọi lớp z, và mọi khoảng cách, độ dài của phần đa robot đều đo trên XY.
@@ -594,7 +607,7 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 | M2 | RRT-Connect + giữ chỗ | `connect+reserve` | Baseline của M3 |
 | **M3** | **RRT-FConnect + giữ chỗ** | `fconnect+reserve` | Phương pháp chính |
 | M4 | Tách hẳn: RRT-FConnect lập lần lượt, ngắn trước; đường đã lập thành vật cản; bị chặn thì đưa robot đó lên đầu rồi lập lại, tối đa N lần | `fconnect+separated` | Mức nghiêm ngặt nhất, không cần giai đoạn 2. RQ4 |
-| M5 | M3 + I1 | chưa làm | RQ3 |
+| M5 | M3 + I1 | `fconnect+aware` (đã làm 29/11) | RQ3 |
 | M6 | M3 + I2 | chưa làm | Bản đồ có tường |
 | M7 | M3 + I3 | cờ `--shortcut` (đã làm 22/11) | Độ dài, độ trơn, số vùng |
 
@@ -769,7 +782,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 1.7 | Bản đồ khe 2, 4, 6 m | 0.5–1 ngày | [x] 04/11 | Chỉ flappy, rooms (mục 3.4). Lưu ở `dataset_maps_gap.tar.gz` |
 | 1.8 | Chạy thăm dò, chốt giới hạn | 1 ngày | [x] 11/11 | 15/15 môi trường, 1,73 giờ. Giữ 5 s / 60 s, M4 đến N = 8. Kết quả: mục 8, "Kết quả thăm dò" |
 | 1.9 | Thí nghiệm RQ1, RQ2, RQ4 (M0–M4) | khoảng 3,6 ngày máy | [x] 22/11 | 16/11: đã chạy 75/75 map, chạy lại `blobs_20/map_0`; bảng và hình ở [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Kiểm tra độc lập phát hiện 24 bản ghi thiếu vùng. 22/11: sửa lỗi (`9ddc01f`), tính lại vùng trên đường đã lưu: 0 vi phạm. Bảng mới `docs/data/multi_full_rezoned` |
-| 1.10 | I1: planner biết đường của robot khác, kèm so các cách chọn thứ tự | 3–4 ngày | [ ] | Đóng góp chính |
+| 1.10 | I1: planner biết đường của robot khác, kèm so các cách chọn thứ tự | 3–4 ngày | [x] 29/11 | Mode `fconnect+aware`, `soft_*` trong JSON, `--order`. Sweep trên map_1: [data/i1_sweep](data/i1_sweep/round2.md). Thứ tự lập không ảnh hưởng |
 | 1.11 | I2: heuristic biết tường | 2 ngày | [ ] | |
 | 1.12 | I3: rút gọn đường | 1 ngày | [x] 22/11 | Cờ `--shortcut`. M0–M3 trên map_0 × 15 môi trường: độ dài −17%, số vùng −49%, số cặp xung đột gần như không đổi. Vùng đã tính lại bằng code đã sửa. Mục 8, "Kết quả I3" |
 | 1.13 | Thí nghiệm RQ3 | 2 ngày | [ ] | |
@@ -809,6 +822,9 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 22/11/2026 | Đánh giá I3 trên map_0 × 15 môi trường, M0–M3, so trước/sau trên cùng đường; không chạy đủ 75 map | Tỉ số có CI hẹp (±1%); chạy thêm 60 map tốn gần 3 ngày máy | Claude đề xuất, chờ nhóm xác nhận |
 | 22/11/2026 | I3 làm trên `multi-path-planning` (gộp từ branch `i3-shortcut`) | I3 thuộc giai đoạn 1 | |
 | 22/11/2026 | Không dùng success và thời gian của lượt I3 ngày 21/11; thí nghiệm dài từ nay bật `--canary` | Máy chậm khoảng 2,5 lần trong lượt đó (mục 5.5) | |
+| 29/11/2026 | I1 chỉ có trong RRT-FConnect (mode `aware`); RRT-Connect không có tia LEA và APF nên không có bản aware | I1 dùng chính cơ chế lấy mẫu có định hướng (mục 5.4) | Claude |
+| 29/11/2026 | Chỉnh tham số I1 trên map_1, đánh giá trên map_0. Luật chọn đặt trước: độ dài vùng nhỏ nhất, đường dài thêm ≤ 3%, success không giảm. Chọn `soft_cost` 10, `soft_push` 2, `soft_radius` 0,6, `soft_push_safe`, thứ tự `index` | [data/i1_sweep](data/i1_sweep/round2.md); KET_QUA_MULTI_ROBOT.md, mục "I1" | Claude, người dùng giao làm liên tục |
+| 29/11/2026 | Thêm `soft_push_safe` (mặc định bật): bỏ lực đẩy nếu nó đẩy điểm vào vật cản | Vòng 1: phần lớn thời gian tăng thêm là vòng lặp bị phí do đẩy vào tường. Cùng mức giảm vùng, thời gian ×1,30 thay vì ×1,55 | Claude |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |

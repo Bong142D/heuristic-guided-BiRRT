@@ -223,3 +223,44 @@ Số vùng M1/M0 là 0,911 và độ dài vùng 1,101. Kết luận RQ1, RQ2, RQ
 - Laptop chậm 1,6–2,5 lần trong phần lớn lượt chạy. Đo trên các lần gọi planner có cùng số vòng lặp với lượt 75 map; bảng "Tốc độ planner" trong file bảng. Planner dừng theo giới hạn 5 s nên nhiều bài khó thất bại hơn: M3 thành công 2449/3000, lượt 75 map trên cùng kịch bản là 2711/3000. **Không dùng success và thời gian của lượt này.**
 - Các tỉ số trên vẫn đúng vì so trên cùng đường. Nhưng ở narrow_20, blobs_40, flappy_10_gap2 tập thành công nghiêng về bài dễ.
 - Sau lượt này đã thêm `--canary` cho thí nghiệm dài.
+
+## I1: planner biết đường của robot khác (29/11/2026)
+
+**Phương pháp.** Mode `fconnect+aware` (M5) = M3 cộng trường mềm từ đường của các robot đã lập (`multi/soft_field.h`). Trọng số w = 1 khi cách đường cũ dưới D, giảm tuyến tính về 0 ở `soft_radius`. Hai chỗ dùng w trong RRT-FConnect:
+- tia LEA: mỗi bước trong vùng mềm chỉ tính 1/(1 + `soft_cost`·w);
+- APF: điểm mới bị đẩy ra xa đường cũ `soft_push`·(bước)·w.
+
+Cả M3 và M5 đều bật rút gọn (I3). Ở M5, đoạn rút gọn không được làm tăng độ dài có trọng số. Thiết kế chi tiết: HUONG_DAN_MULTI_ROBOT.md, mục 0.3, bước 6b.
+
+**Kiểm tra.**
+- `aware` với mọi tham số bằng 0 cho đường giống hệt `reserve`: 15/15 kịch bản, cả bật và tắt rút gọn.
+- `test_multi_soft`: khoảng cách của trường so với khoảng cách chính xác trên 20.000 điểm ngẫu nhiên, không sai.
+- `check_multi_paths.py` trên các lượt thử: 0 vi phạm.
+
+### Quét tham số (map_1)
+
+Chỉnh tham số trên **map_1**, còn thí nghiệm chính chạy trên map_0, để không chọn tham số trên chính dữ liệu đánh giá. 4 môi trường (blobs_20, narrow_10, flappy_10, rooms_10), mỗi môi trường 40 kịch bản (2 cho mỗi loại × N). M3 chạy một lần làm mốc. Tỉ số M5/M3 tính trên các kịch bản cả hai thành công, CI 95% bootstrap theo kịch bản. Bảng đầy đủ: [data/i1_sweep/round1.md](data/i1_sweep/round1.md), [data/i1_sweep/round2.md](data/i1_sweep/round2.md). Mọi cấu hình đều thành công 160/160, trừ hai cấu hình push = 2 ở vòng 1 (159/160).
+
+**Vòng 1** (27 + 8 cấu hình): `soft_cost` {1, 3, 10} × `soft_push` {0; 0,5; 1} × `soft_radius` {0,6; 1,2; 1,8}, rồi thêm push {1,5; 2}.
+- **Lực đẩy APF quyết định phần lớn tác dụng.** Không đẩy (push = 0): độ dài vùng còn 0,66–0,78 lần. Push = 1: 0,48–0,58. Push = 2: 0,41–0,44.
+- Đổi lại, với push ≥ 1 thời gian lập tăng ×1,5–3,2. Tách ra thì phần lớn là do **số vòng lặp** (×1,4–2,4); mỗi vòng chỉ tốn thêm 8–34%. Không đẩy thì thời gian gần như không đổi (×0,98–1,07). Nguyên nhân: lực đẩy hay đẩy điểm mới vào tường, vòng lặp đó bị bỏ.
+
+**Sửa:** `soft_push_safe` (mặc định bật). Nếu điểm sau khi đẩy nằm trong vật cản, hoặc đoạn nối tới nó bị chặn, thì giữ điểm chưa đẩy.
+
+**Vòng 2** (`soft_push_safe`; cost {3, 10} × push {0,5; 1; 1,5; 2} × radius {0,6; 1,2}). Vài dòng chính:
+
+| Cấu hình | Độ dài | Độ dài vùng | Chồng chéo | Số vùng | Cặp xung đột | Thời gian lập |
+|---|---|---|---|---|---|---|
+| c10_p2_r0.6 (**chọn**) | 1,030 | 0,481 [0,441; 0,521] | 0,616 | 1,198 | 1,011 | 1,30 |
+| c10_p1_r0.6 | 1,023 | 0,545 | 0,647 | 1,167 | 1,005 | 1,12 |
+| c10_p0.5_r0.6 | 1,019 | 0,590 | 0,672 | 1,136 | 1,007 | 1,03 |
+| c3_p0.5_r1.2 | 1,015 | 0,647 | 0,708 | 1,108 | 1,002 | 1,15 |
+| *vòng 1, c10_p1_r0.6 (không safe)* | 1,032 | 0,485 | 0,592 | 1,163 | 1,012 | 1,55 |
+
+Với cùng mức giảm vùng, bản safe nhanh hơn rõ: c10_p2_r0.6 safe ×1,30, so với ×1,55 của c10_p1_r0.6 không safe.
+
+**Luật chọn** (đặt trước khi xem bảng vòng 2): độ dài vùng nhỏ nhất, với đường dài thêm ≤ 3% và success không giảm. Kết quả: **`soft_cost` = 10, `soft_push` = 2, `soft_radius` = 0,6 (= D), safe.**
+
+**Thứ tự lập** (cấu hình đã chọn): `index` 0,481, `long_first` 0,497, `short_first` 0,499. CI chồng lên nhau, nên thứ tự không quan trọng ở mức này; giữ `index`.
+
+**Điều sweep đã cho thấy.** Số cặp xung đột gần như không đổi (1,00–1,02), và số vùng tăng 10–20%. I1 rút ngắn đoạn đi chung và chẻ nó thành nhiều đoạn ngắn hơn, chứ không làm hai robot hết gặp nhau. Muốn hết hẳn xung đột thì phải tách lối (như M4), và việc đó thường thất bại khi chỉ có một khe.
