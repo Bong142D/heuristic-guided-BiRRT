@@ -38,13 +38,14 @@ struct BRRTInput {
     double soft_cost;   // a metre near an earlier path costs 1 + soft_cost
     double soft_push;   // APF push away from earlier paths, in steer lengths
     double soft_radius; // influence radius of an earlier path; <= 0 means D
+    bool soft_push_safe; // drop a push that would land in an obstacle (true) or keep it (false, first version)
 
     BRRTInput()
         : trial(0), environment(""), p1(0.0), u_p(0.0), alpha(0.0), beta(0.0), 
           gamma(0.0), epsilon(0.0), p2(0.5), n_rays(9), weight_grade(0), ray_step_size(0.1),
           r_max(-1.0), exploration(true), knn_k(30), knn_exact(false), pool_size(0), pop_guide(true),
           reject_invalid_sample(true), apf_always(false), explore_trigger(20), explore_len(50), seed(-1),
-          soft_cost(0.0), soft_push(0.0), soft_radius(0.0) {}
+          soft_cost(0.0), soft_push(0.0), soft_radius(0.0), soft_push_safe(true) {}
 };
 
 struct AlgoResult {
@@ -118,7 +119,8 @@ public:
             {"seed", input_.seed},
             {"soft_cost", input_.soft_cost},
             {"soft_push", input_.soft_push},
-            {"soft_radius", input_.soft_radius}
+            {"soft_radius", input_.soft_radius},
+            {"soft_push_safe", input_.soft_push_safe}
         };
 
         json result_array = json::array();
@@ -197,5 +199,6 @@ private:
         input_.soft_cost = j.value("soft_cost", 0.0);
         input_.soft_push = j.value("soft_push", 0.0);
         input_.soft_radius = j.value("soft_radius", 0.0);
+        input_.soft_push_safe = j.value("soft_push_safe", true);
     }
 };

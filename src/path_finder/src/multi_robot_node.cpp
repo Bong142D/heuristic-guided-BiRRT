@@ -130,7 +130,7 @@ public:
     fconnect_->set_variant(input_.r_max, input_.exploration, input_.knn_k, input_.knn_exact, input_.pool_size, input_.pop_guide);
     fconnect_->set_sampling_variant(input_.reject_invalid_sample, input_.apf_always, input_.explore_trigger, input_.explore_len);
     fconnect_->set_time_limit(time_limit_call_);
-    fconnect_->set_soft_param(input_.soft_cost, input_.soft_push);
+    fconnect_->set_soft_param(input_.soft_cost, input_.soft_push, input_.soft_push_safe);
     soft_radius_ = input_.soft_radius > 0 ? input_.soft_radius : D_;
 
     timer_ = nh_.createTimer(ros::Duration(0.5), &MultiRobotRunner::tick, this);
@@ -529,6 +529,7 @@ private:
     result["soft_cost"] = input_.soft_cost;
     result["soft_push"] = input_.soft_push;
     result["soft_radius"] = soft_radius_;
+    result["soft_push_safe"] = input_.soft_push_safe;
     result["environment"] = input_.environment;
     result["runs"] = runs;
 

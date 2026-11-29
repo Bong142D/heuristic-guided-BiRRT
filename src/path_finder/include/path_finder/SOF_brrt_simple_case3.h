@@ -169,10 +169,11 @@ namespace path_plan
     // away from them by push * steer_length * w. nullptr, or cost = push = 0: the original planner.
     // The field must outlive the plan() calls that use it.
     void set_soft_field(const multi::SoftField *field) { soft_ = field; }
-    void set_soft_param(double cost, double push)
+    void set_soft_param(double cost, double push, bool push_safe = true)
     {
       soft_cost_ = std::max(0.0, cost);
       soft_push_ = std::max(0.0, push);
+      soft_push_safe_ = push_safe;
     }
     void setVisualizer(const std::shared_ptr<visualization::Visualization> &visPtr)
     {
@@ -249,6 +250,7 @@ namespace path_plan
     const multi::SoftField *soft_ = nullptr;
     double soft_cost_ = 0.0;
     double soft_push_ = 0.0;
+    bool soft_push_safe_ = true;
     bool step_mode_ = false;
     int  step_interval_ = 1;
     std::atomic<bool> next_step_{false};
@@ -460,17 +462,19 @@ namespace path_plan
         else
           T_v = Eigen::Vector3d(0, 0, 0);
 
-        return softPush(q_new_temp + eta * T_v, len);
+        return softPush(nearest_node_p, q_new_temp + eta * T_v, len);
       }
       else
       {
-        return softPush(q_new_temp, len);
+        return softPush(nearest_node_p, q_new_temp, len);
       }
     }
 
     bool softActive() const { return soft_ && !soft_->empty(); }
 
-    Eigen::Vector3d softPush(const Eigen::Vector3d &q, double len) const
+    // push_safe: a push that lands in an obstacle, or whose edge from `from` is blocked, is dropped and
+    // the unpushed point kept, so that the push does not waste the iteration.
+    Eigen::Vector3d softPush(const Eigen::Vector3d &from, const Eigen::Vector3d &q, double len) const
     {
       if (soft_push_ <= 0.0 || !softActive())
         return q;
@@ -478,7 +482,10 @@ namespace path_plan
       if (w <= 0.0)
         return q;
       const Eigen::Vector2d v = soft_->away(q.x(), q.y());
-      return q + Eigen::Vector3d(v.x(), v.y(), 0.0) * (soft_push_ * len * w);
+      const Eigen::Vector3d pushed = q + Eigen::Vector3d(v.x(), v.y(), 0.0) * (soft_push_ * len * w);
+      if (soft_push_safe_ && (!map_ptr_->isStateValid(pushed) || !map_ptr_->isSegmentValid(from, pushed)))
+        return q;
+      return pushed;
     }
 
     bool greedySteer(const Eigen::Vector3d &x_near, const Eigen::Vector3d &x_target, vector<Eigen::Vector3d> &x_connects, const double len)
