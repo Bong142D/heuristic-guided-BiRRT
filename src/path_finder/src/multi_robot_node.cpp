@@ -201,9 +201,10 @@ private:
   }
 
   // Runs while the map still holds this robot's blocks, so the shorter path is free on the same map.
-  PlanCall plan(const Method &m, const Eigen::Vector3d &s, const Eigen::Vector3d &g, long seed)
+  // use_soft = false plans an aware robot without the soft field (the soft_fallback retry)
+  PlanCall plan(const Method &m, const Eigen::Vector3d &s, const Eigen::Vector3d &g, long seed, bool use_soft = true)
   {
-    const bool aware = m.mode == "aware";
+    const bool aware = m.mode == "aware" && use_soft;
     fconnect_->set_soft_field(aware ? soft_.get() : nullptr);
     PlanCall c = m.fconnect ? callPlanner(fconnect_, s, g, seed) : callPlanner(connect_, s, g, seed);
     fconnect_->set_soft_field(nullptr);
@@ -267,7 +268,7 @@ private:
     std::iota(order.begin(), order.end(), 0);
     std::string fail_class;
     double search_time = 0.0, map_time = 0.0, shortcut_time = 0.0;
-    int attempts = 1, reserve_dropped = 0;
+    int attempts = 1, reserve_dropped = 0, soft_fallbacks = 0;
 
     auto store = [&](int k, const PlanCall &c) {
       search_time += c.time;
@@ -362,6 +363,16 @@ private:
           continue;
         }
         PlanCall c = plan(m, starts[k], goals[k], seedFor(scenario, trial, k, 0));
+        // soft_fallback: the soft field can close the only way through (one narrow gap that an earlier
+        // path already uses); try that robot once more as a reserve call. Both calls count in the time.
+        if (!c.ok && aware && input_.soft_fallback && !soft_->empty() && search_time + c.time <= time_limit_total_)
+        {
+          PlanCall r = plan(m, starts[k], goals[k], seedFor(scenario, trial, k, 1), false);
+          r.time += c.time;
+          r.iterations += c.iterations;
+          c = r;
+          ++soft_fallbacks;
+        }
         store(k, c);
         if (!c.ok)
           fail_class = "planner_limit";
@@ -385,6 +396,8 @@ private:
     out["fail_class"] = fail_class;
     out["attempts"] = attempts;
     out["reserve_dropped"] = reserve_dropped;
+    if (m.mode == "aware")
+      out["soft_fallbacks"] = soft_fallbacks;
     out["order"] = order;
     out["search_time"] = search_time;
     out["map_time"] = map_time;
@@ -530,6 +543,7 @@ private:
     result["soft_push"] = input_.soft_push;
     result["soft_radius"] = soft_radius_;
     result["soft_push_safe"] = input_.soft_push_safe;
+    result["soft_fallback"] = input_.soft_fallback;
     result["environment"] = input_.environment;
     result["runs"] = runs;
 
