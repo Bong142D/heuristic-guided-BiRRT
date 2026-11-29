@@ -264,3 +264,37 @@ Với cùng mức giảm vùng, bản safe nhanh hơn rõ: c10_p2_r0.6 safe ×1,
 **Thứ tự lập** (cấu hình đã chọn): `index` 0,481, `long_first` 0,497, `short_first` 0,499. CI chồng lên nhau, nên thứ tự không quan trọng ở mức này; giữ `index`.
 
 **Điều sweep đã cho thấy.** Số cặp xung đột gần như không đổi (1,00–1,02), và số vùng tăng 10–20%. I1 rút ngắn đoạn đi chung và chẻ nó thành nhiều đoạn ngắn hơn, chứ không làm hai robot hết gặp nhau. Muốn hết hẳn xung đột thì phải tách lối (như M4), và việc đó thường thất bại khi chỉ có một khe.
+
+### Thí nghiệm RQ3 (map_0, 29–30/11/2026)
+
+**Thiết lập.** 15 môi trường × map_0 × 200 kịch bản, 1 lần chạy, 1 tiến trình. M3 và M5 chạy chung một lượt, xen kẽ từng kịch bản, cùng seed. Cả hai bật rút gọn. Cấu hình đã chốt từ sweep, không chỉnh thêm. Chạy từ 11:45 29/11 đến 04:34 30/11. Bảng đầy đủ: [data/i1/tables.md](data/i1/tables.md), [data/i1/summary.json](data/i1/summary.json). Kiểm tra độc lập (`check_multi_paths.py`): 5099 lần chạy, 0 vi phạm, gần vật cản nhất 0,378 m.
+
+**Đo thời gian.** Sau mỗi map dài, laptop nóng lên và canary đo sau map vượt 1,15. Vì vậy blobs_40 được chạy lại một lần, còn flappy_10_gap2 bị đánh dấu chậm hai lần (2,25 rồi 1,27).
+- Lần chạy thứ hai của flappy_10_gap2 được giữ: chi phí mỗi vòng lặp của M3 ở hai lần chạy độc lập lệch nhau 1,5% (12,9 so với 13,1 µs), nên máy không chậm trong lúc chạy.
+- Từ 23:27 29/11 dùng `--canary-tolerance 0.30`, và flappy_10_gap4 được nhận theo ngưỡng này (1,20).
+- Hai phương pháp xen kẽ từng kịch bản, nên tỉ số thời gian M5/M3 không bị lệch theo nhiệt độ máy. Ghi chú nằm ở `ACCEPTED.txt` và `NOTES.txt` trong thư mục kết quả.
+
+**Kết quả chung** (2351 kịch bản cả hai thành công, tỉ số M5/M3, CI 95%):
+
+| Độ dài | Số vùng | Cặp xung đột | Độ dài vùng | Vùng đối đầu | Thời gian lập | Vòng lặp | Chồng chéo TB |
+|---|---|---|---|---|---|---|---|
+| 1,022 [1,020; 1,024] | 1,197 [1,18; 1,21] | 0,997 [0,99; 1,00] | **0,478** [0,466; 0,489] | 0,684 [0,66; 0,71] | 1,375 [1,33; 1,43] | 1,241 | 0,207 → 0,120 |
+
+Kết quả khớp với sweep trên map_1 (độ dài vùng 0,481, độ dài 1,030, thời gian 1,30). Theo N, độ dài vùng tăng từ 0,385 (N = 2) lên 0,495 (N = 16): nhiều robot thì ít chỗ để tránh. Theo loại kịch bản, độ dài vùng nằm trong 0,45–0,53.
+
+**Thành công giảm ở chỗ hẹp.** M3 thành công 2729/3000, M5 2370/3000 (592 lần `planner_limit` và 38 lần `time_total`, so với 271 lần `planner_limit` của M3).
+
+| Môi trường | M3 | M5 |
+|---|---|---|
+| flappy_10_gap2 | 122 | 25 |
+| rooms_10_gap2 | 186 | 81 |
+| narrow_20 | 100 | 33 |
+| blobs_40 | 128 | 88 |
+| flappy_20 | 195 | 167 |
+| flappy_10_gap6 | 200 | 183 |
+| flappy_10_gap4 | 199 | 193 |
+| 8 môi trường còn lại | 1599 | 1600 |
+
+Nguyên nhân (xem trên flappy_10_gap2): 119/175 lần thất bại là ở robot thứ hai. Robot đầu đã đi qua khe duy nhất. Trường mềm phủ kín khe đó, nên tia LEA thấy khe "ngắn", còn APF đẩy cây ra khỏi khe. Lần lập hết 5 s mà không qua được. Với N ≥ 8, M5 không thành công kịch bản nào (0/100), còn M3 thành công 43/100. Khi khe rộng hơn (gap4, gap6) thì gần như không mất. Sweep không thấy chuyện này, vì 4 môi trường của sweep đều có nhiều lối đi.
+
+**Trả lời RQ3.** Cho planner biết đường của robot trước làm giảm hơn một nửa đoạn đi chung (độ dài vùng ×0,48, vùng đối đầu ×0,68). Cái giá là đường dài thêm 2% và thời gian lập ×1,4. Nhưng số cặp robot có xung đột không đổi, và số vùng tăng 20%. Khi chỉ có một lối hẹp, I1 làm mất nhiều kịch bản. Đúng như thiết kế hiện tại, trường mềm là "phạt" chứ không phải "cấm", nhưng phạt nặng (cost 10, push 2) thì trong khe một lối nó hoạt động gần như cấm. Hướng sửa `soft_fallback` (lập lại không có trường mềm khi lần đầu thất bại) đang được kiểm trên map_1, xem mục sau.
