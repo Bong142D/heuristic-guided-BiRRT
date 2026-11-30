@@ -344,7 +344,7 @@ Success của M3 giữa hai lượt khác nhau một chút (2729 và 2776), dù 
 
 **Đọc bảng.**
 - Fallback lấy lại toàn bộ success: M5 bằng M3 ở mọi môi trường (chênh ≤ 11 ca). narrow_20: M3 97, M5 108. flappy_10_gap2: M3 144, M5 138.
-- Độ dài vùng chỉ tăng nhẹ, từ 0,478 lên 0,521. Lý do: tỉ số giờ tính cả những ca khe một lối mà trước đây M5 thất bại. Ở các ca đó, robot buộc đi chung khe (flappy_10_gap2: 0,873; narrow_20: 0,789). 11 môi trường có nhiều lối cho tỉ số gần như giống hệt lượt trước.
+- Độ dài vùng chỉ tăng nhẹ, từ 0,478 lên 0,521. Lý do: tỉ số giờ tính cả những ca khe một lối mà trước đây M5 thất bại. Ở các ca đó, robot buộc đi chung khe (flappy_10_gap2: 0,873; narrow_20: 0,789). 10 môi trường có nhiều lối cho tỉ số gần như giống hệt lượt trước. blobs_40 và flappy_20 tăng (0,485 → 0,594 và 0,560 → 0,588), vì có thêm các ca khó mà lượt trước M5 thất bại.
 - Giá phải trả là thời gian ×2,1. Phần lớn đến từ các khe hẹp (flappy_10_gap2 ×5,5; rooms_10_gap2 ×4,8; flappy_10_gap4 ×3,0), vì lần gọi có trường mềm thất bại đã tiêu hết 5 s. Đang thử `soft_time_limit` (1 s cho lần gọi có trường mềm) trên map_1 để giảm phần này.
 
 **Trả lời RQ3 (bản có fallback).** I1 + fallback giữ nguyên success của M3, cắt độ dài vùng còn khoảng một nửa và vùng đối đầu còn ×0,73, với đường dài thêm 2,4%. Đổi lại, thời gian lập gấp đôi. Số cặp robot có xung đột vẫn không đổi: I1 rút ngắn đoạn đi chung, nhưng không làm hai robot hết gặp nhau.

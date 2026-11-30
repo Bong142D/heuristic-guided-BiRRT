@@ -216,12 +216,17 @@ Số liệu 75 map sau khi sửa lỗi vùng (22/11), lấy từ [KET_QUA_MULTI_
   - success 91,0% → 79,0%: mất ở các khe một lối (flappy_10_gap2 122 → 25, narrow_20 100 → 33, rooms_10_gap2 186 → 81).
 
   I1 làm đường đi chung ít hơn hẳn nhưng không tách được robot; ở chỗ chỉ có một lối, trường mềm gần như bít lối đó.
+- **RQ3 với `soft_fallback`** (lập lại không có trường mềm khi lần đầu thất bại; kiểm trên map_1 rồi chạy map_0):
+  - success M3 92,5%, M5 92,8%: lấy lại hết;
+  - độ dài vùng ×0,52, vùng đối đầu ×0,73, đường +2,4%;
+  - thời gian lập ×2,1, chủ yếu ở các khe hẹp.
 
 ### 0.6. Tiếp theo
 
-1. Kiểm `soft_fallback` trên map_1; nếu lấy lại được success mà giữ được độ dài vùng thì chạy lại M5 trên map_0 với cờ này.
-2. Họp GVHD: trình bày I1, I3 và điểm yếu của I1 ở khe một lối.
-3. Giai đoạn 2 (thứ tự qua vùng), hoặc I2 nếu nhóm muốn.
+1. Thử `soft_time_limit` (lần gọi có trường mềm chỉ 1 s) trên map_1, để giảm thời gian của fallback. Đang chạy (01/12).
+2. Chạy map 2–4 (M3 và M5 với cấu hình tốt hơn), để kết luận không dựa trên một map.
+3. Họp GVHD: trình bày I1 + fallback, I3.
+4. Giai đoạn 2 (thứ tự qua vùng), hoặc I2 nếu nhóm muốn.
 
 ---
 
@@ -612,7 +617,7 @@ Code gốc ở đây là nhánh `main`: code GVHD đưa (tag `code-goc`) cộng 
 | `SOF_brrt_simple_case3.h` | (4) I1, tia: `shootRays` cộng thêm `soft_len`, mỗi bước tia chỉ tính `1/(1 + soft_cost·w)`, trả `soft_len` thay `len` | Tia LEA quyết định trọng số các hướng lấy mẫu. Tia đi dọc đường robot trước bị tính ngắn đi, nên planner ít lấy mẫu theo hướng đó | Chỉ khi có trường mềm (`set_soft_field`, mode `aware`) và `soft_cost` > 0 | `aware` với mọi tham số 0 cho đường giống hệt `reserve` (15/15) | 29/11, người dùng giao làm I1 |
 | `SOF_brrt_simple_case3.h` | (5) I1, APF: `heuristicSteer` gọi `softPush`, đẩy điểm mới ra xa đường robot trước một đoạn `soft_push`·(bước)·w | Kéo cây ra khỏi đường đã có, kể cả khi tia không đủ | Chỉ khi có trường mềm và `soft_push` > 0 | Như trên | 29/11, người dùng giao làm I1 |
 | `SOF_brrt_simple_case3.h` | (6) `soft_push_safe`: nếu điểm sau khi đẩy nằm trong vật cản, hoặc đoạn nối tới nó bị chặn, giữ điểm chưa đẩy | Sweep vòng 1: lực đẩy hay đẩy điểm vào tường, vòng lặp đó bị bỏ, thời gian lập ×1,5–3,2. Có `safe`: cùng mức giảm vùng, ×1,30 thay vì ×1,55 | Bật, nhưng chỉ có tác dụng khi I1 bật | Sweep vòng 2 (KET_QUA, mục "I1") | 29/11, Claude tự quyết khi được giao làm liên tục |
-| `testcase.h` | Đọc và ghi lại các khoá `seed`, `soft_cost`, `soft_push`, `soft_radius`, `soft_push_safe`, `soft_fallback` | Để chỉnh bằng file JSON tham số, và để file kết quả ghi lại cấu hình đã dùng | `seed` −1, `soft_*` 0, `soft_push_safe` true, `soft_fallback` false: tức là tắt | `paper_table1_final.json` không có các khoá này, nên đọc ra đúng mặc định | 04/11, 29/11, 30/11 |
+| `testcase.h` | Đọc và ghi lại các khoá `seed`, `soft_cost`, `soft_push`, `soft_radius`, `soft_push_safe`, `soft_fallback`, `soft_time_limit` | Để chỉnh bằng file JSON tham số, và để file kết quả ghi lại cấu hình đã dùng | `seed` −1, `soft_*` 0, `soft_push_safe` true, `soft_fallback` false, `soft_time_limit` 0: tức là tắt | `paper_table1_final.json` không có các khoá này, nên đọc ra đúng mặc định | 04/11, 29/11, 30/11 |
 | `brrt_simple_case1.h`, `goal_bias_brrt.h` | `set_seed` như RRT-FConnect | Để `test_planner` đặt seed cho mọi planner | Không seed = ngẫu nhiên | | 04/11, nhóm |
 | `test_planner.cpp` | Nếu JSON có `seed` ≥ 0 thì đặt seed cho sampler và mọi planner | Chạy lại được thí nghiệm single robot | Không có khoá `seed` thì như cũ | | 04/11, nhóm |
 | `occ_map.h`, `occ_map.cpp` | Thêm `inflateXY`, `saveBase`/`restoreBase`, `blockDisc`, `blockPath`, `connectedXY` | Nới vật cản theo bán kính robot, giữ chỗ điểm đầu/đích, chặn đường đã lập (M4), BFS kiểm tra còn lối | Hàm mới, code cũ không gọi. Chỉ ghi `occupancy_buffer_`, `isStateValid` giữ nguyên | `check_multi_paths.py`: khoảng cách tới vật cản ≥ 0,30 m | 04/11, nhóm |
@@ -629,6 +634,7 @@ Code gốc ở đây là nhánh `main`: code GVHD đưa (tag `code-goc`) cộng 
 | `multi/soft_field.h` | I1: lưới 0,25 m, mỗi ô giữ đoạn gần nhất của đường đã lập; trả khoảng cách chính xác, trọng số w, hướng đẩy, độ dài có trọng số | Mode `aware` |
 | Trong `multi_robot_node.cpp`: I1 | Sau mỗi robot lập xong, thêm đường vào trường mềm; ở mode `aware`, rút gọn chỉ nhận đoạn không làm tăng độ dài có trọng số; param `order` (index, short_first, long_first) | Mode `aware`; `order` mặc định `index` |
 | Trong `multi_robot_node.cpp`: `soft_fallback` | Nếu một robot lập có trường mềm thất bại, lập lại robot đó một lần không có trường mềm (seed khác), cộng cả hai lần vào thời gian; ghi `soft_fallbacks` cho mỗi lần chạy | Khoá JSON `soft_fallback`, mặc định tắt |
+| Trong `multi_robot_node.cpp`: `soft_time_limit` (01/12, Claude đề xuất, người dùng đồng ý làm) | Khi `soft_fallback` bật, lần gọi có trường mềm dùng giới hạn thời gian ngắn hơn (`soft_time_limit` giây) thay cho 5 s, rồi đặt lại 5 s cho lần gọi sau. Vì sao: trên map_1, M5 + fallback tốn thời gian ×1,9 (×9,9 ở flappy_10_gap2), vì lần gọi có trường mềm thất bại đã tiêu hết 5 s trước khi lập lại | Khoá JSON `soft_time_limit` > 0 và `soft_fallback` bật; mặc định 0 = không đổi |
 | `recompute_multi_zones.cpp` | Tính lại vùng trên đường đã lưu (sau sửa lỗi 22/11) | Chạy tay |
 | `test/test_multi_*.cpp` | Kiểm thử vùng, rút gọn, trường mềm | Chạy tay |
 | Script Python | Sinh kịch bản, chạy thí nghiệm (`--shortcut`, `--order`, `--map-ids`, `--canary`), kiểm tra độc lập, phân tích, vẽ, lưu trữ | Chạy tay |
@@ -779,6 +785,8 @@ Success: M3 2729/3000, M5 2370/3000. Gần như toàn bộ phần mất nằm �
 
 **Kết luận RQ3:** giả thuyết đúng ở phần chồng chéo (giảm hơn một nửa, đường chỉ dài thêm 2%) và sai ở phần "tách robot": số cặp xung đột không đổi. Ở chỗ hẹp, I1 làm giảm success, cần `soft_fallback` hoặc trường mềm yếu hơn ở khe. Chi tiết, bảng theo môi trường/N/loại: [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md), mục "Thí nghiệm RQ3"; [data/i1](data/i1/tables.md).
 
+**Bản có `soft_fallback` (30/11–01/12).** Lần lập có trường mềm thất bại thì lập lại robot đó không có trường mềm. Chạy lại cả M3 và M5 trên map_0: success M3 2776, M5 2783; độ dài vùng 0,521 [0,509; 0,533]; vùng đối đầu 0,731; đường 1,024; cặp xung đột 0,997; thời gian ×2,09. Chi tiết: KET_QUA_MULTI_ROBOT.md, mục "RQ3 với `soft_fallback`"; [data/i1_fallback](data/i1_fallback/tables.md).
+
 **Lưu ý về đo:** laptop nóng lên sau mỗi map dài, canary sau map vượt 1,15. flappy_10_gap2 giữ lần chạy thứ hai (chi phí mỗi vòng hai lần chạy khớp 1,5%); từ 23:27 29/11 ngưỡng canary 0,30. Tỉ số thời gian không bị ảnh hưởng vì hai phương pháp xen kẽ.
 
 ---
@@ -855,7 +863,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 1.10 | I1: planner biết đường của robot khác, kèm so các cách chọn thứ tự | 3–4 ngày | [x] 29/11 | Mode `fconnect+aware`, `soft_*` trong JSON, `--order`. Sweep trên map_1: [data/i1_sweep](data/i1_sweep/round2.md). Thứ tự lập không ảnh hưởng |
 | 1.11 | I2: heuristic biết tường | 2 ngày | [ ] | |
 | 1.12 | I3: rút gọn đường | 1 ngày | [x] 22/11 | Cờ `--shortcut`. M0–M3 trên map_0 × 15 môi trường: độ dài −17%, số vùng −49%, số cặp xung đột gần như không đổi. Vùng đã tính lại bằng code đã sửa. Mục 8, "Kết quả I3" |
-| 1.13 | Thí nghiệm RQ3 | 2 ngày | [x] 30/11 | M5 vs M3, map_0 × 15 môi trường: độ dài vùng ×0,48, đường +2%, success 91,0% → 79,0% (khe một lối). Mục 8, "Kết quả I1". Kiểm `soft_fallback` trên map_1 đang chạy |
+| 1.13 | Thí nghiệm RQ3 | 2 ngày | [x] 30/11 | M5 vs M3, map_0 × 15 môi trường: độ dài vùng ×0,48, đường +2%, success 91,0% → 79,0% (khe một lối). Với `soft_fallback`: success M3 2776, M5 2783, độ dài vùng ×0,52, thời gian ×2,1. Mục 8, "Kết quả I1" |
 
 ### Giai đoạn 2: phối hợp (khoảng 3 tuần, chi tiết hoá khi tới)
 
@@ -911,6 +919,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 22/11/2026 | Phân tích I3 (`analyze_shortcut.py`); thêm `--canary`; sửa lỗi bỏ sót vùng (`resample` giữ đỉnh, `vertexGuard`), kiểm thử, `recompute_multi_zones`; tính lại vùng cho 75 + 15 map; tạo lại bảng | I3: độ dài −17%, số vùng −49%, số cặp xung đột −1,5%, chồng chéo giảm ít và tăng ở blobs/rooms. Kiểm thử vùng: 0 bỏ sót trên 6.000 cặp ngẫu nhiên. Kiểm tra lại: 0 vi phạm (75 map và I3); số vùng +0,5%, kết luận không đổi. Canary: tỉ số 0,96–0,99 khi máy bình thường, dừng đúng khi ép chậm | Họp GVHD; I1 |
 | 29/11/2026 | Viết I1, sweep 2 vòng trên map_1, so thứ tự lập; chạy RQ3 trên map_0 | Chọn c10_p2_r0.6 safe; thứ tự không ảnh hưởng. RQ3 dừng 3 lần do canary (máy nóng) | Phân tích RQ3 |
 | 30/11/2026 | RQ3 xong; phân tích, ghi kết quả; viết `soft_fallback`, kiểm trên map_1 | Độ dài vùng ×0,48, success 91,0% → 79,0% ở khe một lối | Nếu `soft_fallback` tốt: chạy lại M5 trên map_0 |
+| 30/11–01/12/2026 | Fallback trên map_1 (success 443 → 462/880), rồi RQ3 + fallback trên map_0; ghi bảng 7.1 mọi sửa đổi; viết `soft_time_limit` | map_0: success M3 2776, M5 2783; độ dài vùng ×0,52; thời gian ×2,1. Một lần dừng do laptop chạy pin | Thử `soft_time_limit` 1 s trên map_1, rồi map 2–4 |
 
 ---
 
