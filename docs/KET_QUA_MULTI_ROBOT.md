@@ -298,3 +298,25 @@ Kết quả khớp với sweep trên map_1 (độ dài vùng 0,481, độ dài 1
 Nguyên nhân (xem trên flappy_10_gap2): 119/175 lần thất bại là ở robot thứ hai. Robot đầu đã đi qua khe duy nhất. Trường mềm phủ kín khe đó, nên tia LEA thấy khe "ngắn", còn APF đẩy cây ra khỏi khe. Lần lập hết 5 s mà không qua được. Với N ≥ 8, M5 không thành công kịch bản nào (0/100), còn M3 thành công 43/100. Khi khe rộng hơn (gap4, gap6) thì gần như không mất. Sweep không thấy chuyện này, vì 4 môi trường của sweep đều có nhiều lối đi.
 
 **Trả lời RQ3.** Cho planner biết đường của robot trước làm giảm hơn một nửa đoạn đi chung (độ dài vùng ×0,48, vùng đối đầu ×0,68). Cái giá là đường dài thêm 2% và thời gian lập ×1,4. Nhưng số cặp robot có xung đột không đổi, và số vùng tăng 20%. Khi chỉ có một lối hẹp, I1 làm mất nhiều kịch bản. Đúng như thiết kế hiện tại, trường mềm là "phạt" chứ không phải "cấm", nhưng phạt nặng (cost 10, push 2) thì trong khe một lối nó hoạt động gần như cấm. Hướng sửa `soft_fallback` (lập lại không có trường mềm khi lần đầu thất bại) đang được kiểm trên map_1, xem mục sau.
+
+### `soft_fallback`: kiểm trên map_1 (30/11/2026)
+
+**Cách làm.** Bật cờ `soft_fallback`: nếu một lần lập có trường mềm thất bại, robot đó được lập lại một lần không có trường mềm. Cả hai lần gọi đều tính vào thời gian. Kiểm trên map_1 (map để chỉnh), không dùng map_0. Chọn 5 môi trường M5 mất nhiều ca nhất ở RQ3: flappy_10_gap2, rooms_10_gap2, narrow_20, blobs_40, flappy_20. Cấu hình còn lại giữ như RQ3. M3 và M5 chạy chung một lượt. Chạy 04:39–14:38. Kiểm tra độc lập: 905 lần chạy, 0 vi phạm. Bảng: [data/i1_fallback_map1/tables.md](data/i1_fallback_map1/tables.md).
+
+| Môi trường | M3 thành công | M5 + fallback thành công | Độ dài vùng (M5/M3) | Thời gian lập |
+|---|---|---|---|---|
+| flappy_10_gap2 (80 kịch bản) | 74 | 77 | 0,773 | ×9,9 |
+| rooms_10_gap2 | 104 | 100 | 0,813 | ×3,0 |
+| narrow_20 | 12 | 19 | 0,822 | ×1,2 |
+| blobs_40 | 57 | 76 | 0,598 | ×1,4 |
+| flappy_20 | 196 | 190 | 0,574 | ×1,6 |
+| **Tổng** | **443** | **462** | **0,596** [0,579; 0,612] | ×1,93 |
+
+Đường dài thêm 4,2%, số cặp xung đột không đổi (0,996).
+
+**Đọc bảng.**
+- Fallback lấy lại toàn bộ success; tính chung còn cao hơn M3, vì lần lập lại có seed khác.
+- Ở khe một lối, độ dài vùng chỉ giảm khoảng 20%, vì hai robot buộc phải đi chung khe.
+- Giá phải trả là thời gian. Mỗi lần fallback, lần gọi đầu đã tiêu hết 5 s, nên thời gian lập ở flappy_10_gap2 tăng ×9,9, và M5 có 116 lần `time_total` so với 34 của M3. Có thể giảm bằng cách cho lần gọi có trường mềm giới hạn ngắn hơn; việc này để sau.
+
+Từ kết quả này, chạy lại RQ3 trên map_0 với `soft_fallback` (thư mục `~/rrt_results/multi/i1_rq3_fb`). M3 cũng chạy lại trong cùng lượt.
