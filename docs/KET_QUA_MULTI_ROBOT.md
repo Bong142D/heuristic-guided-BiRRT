@@ -320,3 +320,31 @@ Nguyên nhân (xem trên flappy_10_gap2): 119/175 lần thất bại là ở rob
 - Giá phải trả là thời gian. Mỗi lần fallback, lần gọi đầu đã tiêu hết 5 s, nên thời gian lập ở flappy_10_gap2 tăng ×9,9, và M5 có 116 lần `time_total` so với 34 của M3. Có thể giảm bằng cách cho lần gọi có trường mềm giới hạn ngắn hơn; việc này để sau.
 
 Từ kết quả này, chạy lại RQ3 trên map_0 với `soft_fallback` (thư mục `~/rrt_results/multi/i1_rq3_fb`). M3 cũng chạy lại trong cùng lượt.
+
+### RQ3 với `soft_fallback` (map_0, 30/11–01/12/2026)
+
+**Thiết lập.** Như RQ3 ở trên, cộng `soft_fallback`. M3 được chạy lại trong cùng lượt. Chạy từ 14:40 30/11 đến 01:07 01/12, có hai lần ngắt:
+- narrow_20: canary sau map báo 1,80. Kết quả vẫn được giữ, vì chi phí mỗi vòng lặp của M3 cả map là 7,59 µs, so với 7,13 µs ở lượt RQ3 trước (+6,5%, trong ngưỡng 0,30). Ghi chú ở `ACCEPTED.txt`.
+- Trước rooms_10: laptop chạy pin, còn 6%, máy chậm ×2. Lượt chạy tự dừng, rồi chạy tiếp sau khi cắm sạc.
+
+Kiểm tra độc lập: 5559 lần chạy, 0 vi phạm. Bảng: [data/i1_fallback/tables.md](data/i1_fallback/tables.md).
+
+| | RQ3 (không fallback) | RQ3 + `soft_fallback` |
+|---|---|---|
+| Thành công M3 / M5 (trên 3000) | 2729 / 2370 | 2776 / **2783** |
+| Độ dài vùng | 0,478 [0,466; 0,489] | 0,521 [0,509; 0,533] |
+| Vùng đối đầu | 0,684 | 0,731 |
+| Tổng độ dài | 1,022 | 1,024 |
+| Số vùng | 1,197 | 1,203 |
+| Cặp xung đột | 0,997 | 0,997 |
+| Thời gian lập | 1,375 | 2,093 [2,00; 2,20] |
+| Chồng chéo TB M3 → M5 | 0,207 → 0,120 | 0,230 → 0,144 |
+
+Success của M3 giữa hai lượt khác nhau một chút (2729 và 2776), dù cùng seed. Giới hạn 5 s tính theo đồng hồ, nên bài sát giới hạn có lúc thành công, có lúc không.
+
+**Đọc bảng.**
+- Fallback lấy lại toàn bộ success: M5 bằng M3 ở mọi môi trường (chênh ≤ 11 ca). narrow_20: M3 97, M5 108. flappy_10_gap2: M3 144, M5 138.
+- Độ dài vùng chỉ tăng nhẹ, từ 0,478 lên 0,521. Lý do: tỉ số giờ tính cả những ca khe một lối mà trước đây M5 thất bại. Ở các ca đó, robot buộc đi chung khe (flappy_10_gap2: 0,873; narrow_20: 0,789). 11 môi trường có nhiều lối cho tỉ số gần như giống hệt lượt trước.
+- Giá phải trả là thời gian ×2,1. Phần lớn đến từ các khe hẹp (flappy_10_gap2 ×5,5; rooms_10_gap2 ×4,8; flappy_10_gap4 ×3,0), vì lần gọi có trường mềm thất bại đã tiêu hết 5 s. Đang thử `soft_time_limit` (1 s cho lần gọi có trường mềm) trên map_1 để giảm phần này.
+
+**Trả lời RQ3 (bản có fallback).** I1 + fallback giữ nguyên success của M3, cắt độ dài vùng còn khoảng một nửa và vùng đối đầu còn ×0,73, với đường dài thêm 2,4%. Đổi lại, thời gian lập gấp đôi. Số cặp robot có xung đột vẫn không đổi: I1 rút ngắn đoạn đi chung, nhưng không làm hai robot hết gặp nhau.
