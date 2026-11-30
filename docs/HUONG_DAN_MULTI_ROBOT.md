@@ -589,7 +589,51 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 | Sửa lỗi vùng (22/11) | `multi/path_utils.h` (`resample` giữ đỉnh), `multi/conflict_zones.h` (`vertexGuard`), `src/recompute_multi_zones.cpp` | Tính lại vùng trên đường đã lưu, ghi ra file mới |
 | I3: rút gọn đường (22/11) | `multi/shortcut.h` (`shortcutPath`, `segmentFreeXY`), cờ `shortcut` trong node và launch, `--shortcut` trong `run_multi_experiments.py`, `analyze_shortcut.py` | Mặc định tắt. Kiểm thử: `test/test_multi_shortcut.cpp` |
 | I1: planner biết đường robot khác (29/11) | `multi/soft_field.h`, `set_soft_field`/`set_soft_param` và tia, APF trong `SOF_brrt_simple_case3.h`, mode `aware` và param `order` trong node và launch, `shortcutPathIndexed` trong `multi/shortcut.h`, khoá `soft_cost`/`soft_push`/`soft_radius` trong `testcase.h`, `--order` trong `run_multi_experiments.py` | Mặc định tắt. Kiểm thử: `test/test_multi_soft.cpp` |
+| I1: `soft_push_safe` (29/11), `soft_fallback` (30/11) | `SOF_brrt_simple_case3.h` (`softPush`), `multi_robot_node.cpp` (`plan`, vòng lập), `testcase.h` | Chi tiết ở mục 7.1 |
+| Chọn map khi chạy (29/11) | `--map-ids` trong `run_multi_experiments.py` | Để bỏ map_1 (map chỉnh tham số) khỏi lượt đánh giá |
 | Đo tốc độ máy (22/11) | `--canary` trong `run_multi_experiments.py`, `config/multi_canary.json` | 15 kịch bản cố định chạy trước và sau mỗi bản đồ |
+
+### 7.1. Danh sách sửa đổi so với code gốc (chi tiết)
+
+Code gốc ở đây là nhánh `main`: code GVHD đưa (tag `code-goc`) cộng các sửa để reproduce (mục 6 của HUONG_DAN_RRT-FConnect.md). Mọi thay đổi dưới đây nằm trên nhánh `multi-path-planning`. Xem toàn bộ bằng `git diff main..multi-path-planning -- src`.
+
+**Nguyên tắc.**
+- Mọi thay đổi vào thuật toán đều nằm sau một cờ hoặc khoá JSON, mặc định giữ hành vi gốc.
+- Sửa không đổi thuật toán (seed, giới hạn thời gian, giải phóng bộ nhớ) cũng mặc định giữ như cũ.
+- Mỗi lần thêm hoặc sửa đều ghi vào bảng này, kèm lý do và cách kiểm.
+
+**A. Sửa trong file của code gốc**
+
+| File | Sửa gì | Vì sao | Mặc định | Kiểm tra | Ngày, người quyết |
+|---|---|---|---|---|---|
+| `sampler.h` | Thêm `setSeed(seed)`: đặt lại bộ sinh số ngẫu nhiên | Chạy lại được đúng một lần chạy; các phương pháp dùng cùng dãy số khi so sánh | Không gọi thì vẫn lấy `std::random_device` như cũ | Cùng seed cho cùng đường | 04/11, nhóm (thiết kế giai đoạn 1) |
+| `brrt.h` (RRT-Connect) | `set_seed`, `set_time_limit`; trong vòng lặp, cứ 64 vòng xem đồng hồ, quá giới hạn thì dừng; `kd_free` hai cây cuối `brrt()`; bỏ qua vẽ khi `vis_ptr_` rỗng | Seed: như trên. Giới hạn thời gian: trước đây `search_time_` được đọc nhưng vòng lặp không dùng, một bài khó có thể chạy rất lâu. `kd_free`: mỗi lần `plan` rò bộ nhớ, chạy hàng nghìn lần thì hết RAM. `vis_ptr_`: node đa robot không vẽ | Giới hạn 0 = không giới hạn; không seed = ngẫu nhiên | Đồng hồ đơn điệu `ros::SteadyTime`; `kd_free` sau khi đã đo thời gian | 04/11, nhóm |
+| `SOF_brrt_simple_case3.h` (RRT-FConnect) | (1) `set_seed`: `mt19937` lấy seed + số lần gọi thay cho `random_device`. (2) `set_time_limit` như RRT-Connect. (3) `kd_free` hai cây | Như `brrt.h` | Như `brrt.h` | Như trên | 04/11, nhóm |
+| `SOF_brrt_simple_case3.h` | (4) I1, tia: `shootRays` cộng thêm `soft_len`, mỗi bước tia chỉ tính `1/(1 + soft_cost·w)`, trả `soft_len` thay `len` | Tia LEA quyết định trọng số các hướng lấy mẫu. Tia đi dọc đường robot trước bị tính ngắn đi, nên planner ít lấy mẫu theo hướng đó | Chỉ khi có trường mềm (`set_soft_field`, mode `aware`) và `soft_cost` > 0 | `aware` với mọi tham số 0 cho đường giống hệt `reserve` (15/15) | 29/11, người dùng giao làm I1 |
+| `SOF_brrt_simple_case3.h` | (5) I1, APF: `heuristicSteer` gọi `softPush`, đẩy điểm mới ra xa đường robot trước một đoạn `soft_push`·(bước)·w | Kéo cây ra khỏi đường đã có, kể cả khi tia không đủ | Chỉ khi có trường mềm và `soft_push` > 0 | Như trên | 29/11, người dùng giao làm I1 |
+| `SOF_brrt_simple_case3.h` | (6) `soft_push_safe`: nếu điểm sau khi đẩy nằm trong vật cản, hoặc đoạn nối tới nó bị chặn, giữ điểm chưa đẩy | Sweep vòng 1: lực đẩy hay đẩy điểm vào tường, vòng lặp đó bị bỏ, thời gian lập ×1,5–3,2. Có `safe`: cùng mức giảm vùng, ×1,30 thay vì ×1,55 | Bật, nhưng chỉ có tác dụng khi I1 bật | Sweep vòng 2 (KET_QUA, mục "I1") | 29/11, Claude tự quyết khi được giao làm liên tục |
+| `testcase.h` | Đọc và ghi lại các khoá `seed`, `soft_cost`, `soft_push`, `soft_radius`, `soft_push_safe`, `soft_fallback` | Để chỉnh bằng file JSON tham số, và để file kết quả ghi lại cấu hình đã dùng | `seed` −1, `soft_*` 0, `soft_push_safe` true, `soft_fallback` false: tức là tắt | `paper_table1_final.json` không có các khoá này, nên đọc ra đúng mặc định | 04/11, 29/11, 30/11 |
+| `brrt_simple_case1.h`, `goal_bias_brrt.h` | `set_seed` như RRT-FConnect | Để `test_planner` đặt seed cho mọi planner | Không seed = ngẫu nhiên | | 04/11, nhóm |
+| `test_planner.cpp` | Nếu JSON có `seed` ≥ 0 thì đặt seed cho sampler và mọi planner | Chạy lại được thí nghiệm single robot | Không có khoá `seed` thì như cũ | | 04/11, nhóm |
+| `occ_map.h`, `occ_map.cpp` | Thêm `inflateXY`, `saveBase`/`restoreBase`, `blockDisc`, `blockPath`, `connectedXY` | Nới vật cản theo bán kính robot, giữ chỗ điểm đầu/đích, chặn đường đã lập (M4), BFS kiểm tra còn lối | Hàm mới, code cũ không gọi. Chỉ ghi `occupancy_buffer_`, `isStateValid` giữ nguyên | `check_multi_paths.py`: khoảng cách tới vật cản ≥ 0,30 m | 04/11, nhóm |
+| `CMakeLists.txt` | Thêm các chương trình `multi_robot_node`, `recompute_multi_zones`, `test_multi_zones`, `test_multi_shortcut`, `test_multi_soft` | Build code mới | Không đổi chương trình cũ | | 04/11–29/11 |
+| `generate_dataset.py`, `dataset_map_generator.py` | Tham số `--gap-width` (độ rộng khe ở narrow, flappy, rooms), thay cho hằng số 20 | Sinh bản đồ khe hẹp `*_gap2/4/6` | 20, như cũ; thư mục chỉ thêm hậu tố khi khác 20 | | 04/11, nhóm |
+
+**B. Code mới, không sửa vào code cũ**
+
+| File | Làm gì | Bật bằng |
+|---|---|---|
+| `multi_robot_node.cpp`, `multi_robot.launch` | Node đa robot: lập đường lần lượt cho N robot, các mode `independent`, `reserve`, `separated`, `aware` | Chạy node này; `test_planner` không đổi |
+| `multi/path_utils.h`, `multi/conflict_zones.h` | Độ dài, góc quay, tìm vùng giao nhau | Luôn dùng trong node đa robot |
+| `multi/shortcut.h` | I3: rút gọn đường (`shortcutPath`, `segmentFreeXY`); `shortcutPathIndexed` cho I1 | Cờ `shortcut` |
+| `multi/soft_field.h` | I1: lưới 0,25 m, mỗi ô giữ đoạn gần nhất của đường đã lập; trả khoảng cách chính xác, trọng số w, hướng đẩy, độ dài có trọng số | Mode `aware` |
+| Trong `multi_robot_node.cpp`: I1 | Sau mỗi robot lập xong, thêm đường vào trường mềm; ở mode `aware`, rút gọn chỉ nhận đoạn không làm tăng độ dài có trọng số; param `order` (index, short_first, long_first) | Mode `aware`; `order` mặc định `index` |
+| Trong `multi_robot_node.cpp`: `soft_fallback` | Nếu một robot lập có trường mềm thất bại, lập lại robot đó một lần không có trường mềm (seed khác), cộng cả hai lần vào thời gian; ghi `soft_fallbacks` cho mỗi lần chạy | Khoá JSON `soft_fallback`, mặc định tắt |
+| `recompute_multi_zones.cpp` | Tính lại vùng trên đường đã lưu (sau sửa lỗi 22/11) | Chạy tay |
+| `test/test_multi_*.cpp` | Kiểm thử vùng, rút gọn, trường mềm | Chạy tay |
+| Script Python | Sinh kịch bản, chạy thí nghiệm (`--shortcut`, `--order`, `--map-ids`, `--canary`), kiểm tra độc lập, phân tích, vẽ, lưu trữ | Chạy tay |
+
+**Vì sao có `soft_fallback`.** RQ3 cho thấy ở khe chỉ có một lối, trường mềm từ robot đầu phủ kín khe, robot sau hết 5 s mà không qua được: success 91,0% → 79,0%. `soft_fallback` giữ I1 ở chỗ có nhiều lối, còn ở chỗ một lối thì chấp nhận đi chung như M3. Đã kiểm trên map_1 trước khi chạy map_0 (KET_QUA, mục "`soft_fallback`"). Đây là thay đổi Claude tự quyết khi được giao làm liên tục (30/11); người dùng đồng ý giữ, với điều kiện ghi rõ (30/11).
 
 **Trục z.** Planner không giữ z cố định: mẫu ở chế độ khám phá có z ngẫu nhiên (`uniformSamplingOnce` lấy cả z), nên đỉnh của đường có thể nằm ở các lớp z khác nhau. Hai lớp trên sàn của bản đồ giống hệt nhau (đã kiểm tra trên một bản đồ mỗi loại). Vì vậy việc chặn làm trên mọi lớp z, và mọi khoảng cách, độ dài của phần đa robot đều đo trên XY.
 
