@@ -206,7 +206,14 @@ private:
   {
     const bool aware = m.mode == "aware" && use_soft;
     fconnect_->set_soft_field(aware ? soft_.get() : nullptr);
+    // soft_time_limit: with soft_fallback, give up on the soft field sooner, so that a robot that cannot
+    // get through with it does not spend the whole time_limit_call before the fallback call
+    const bool short_call = aware && input_.soft_fallback && input_.soft_time_limit > 0.0 && !soft_->empty();
+    if (short_call)
+      fconnect_->set_time_limit(std::min(input_.soft_time_limit, time_limit_call_));
     PlanCall c = m.fconnect ? callPlanner(fconnect_, s, g, seed) : callPlanner(connect_, s, g, seed);
+    if (short_call)
+      fconnect_->set_time_limit(time_limit_call_);
     fconnect_->set_soft_field(nullptr);
     if (shortcut_ && c.ok)
     {
@@ -544,6 +551,7 @@ private:
     result["soft_radius"] = soft_radius_;
     result["soft_push_safe"] = input_.soft_push_safe;
     result["soft_fallback"] = input_.soft_fallback;
+    result["soft_time_limit"] = input_.soft_time_limit;
     result["environment"] = input_.environment;
     result["runs"] = runs;
 
