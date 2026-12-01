@@ -345,6 +345,24 @@ Success của M3 giữa hai lượt khác nhau một chút (2729 và 2776), dù 
 **Đọc bảng.**
 - Fallback lấy lại toàn bộ success: M5 bằng M3 ở mọi môi trường (chênh ≤ 11 ca). narrow_20: M3 97, M5 108. flappy_10_gap2: M3 144, M5 138.
 - Độ dài vùng chỉ tăng nhẹ, từ 0,478 lên 0,521. Lý do: tỉ số giờ tính cả những ca khe một lối mà trước đây M5 thất bại. Ở các ca đó, robot buộc đi chung khe (flappy_10_gap2: 0,873; narrow_20: 0,789). 10 môi trường có nhiều lối cho tỉ số gần như giống hệt lượt trước. blobs_40 và flappy_20 tăng (0,485 → 0,594 và 0,560 → 0,588), vì có thêm các ca khó mà lượt trước M5 thất bại.
-- Giá phải trả là thời gian ×2,1. Phần lớn đến từ các khe hẹp (flappy_10_gap2 ×5,5; rooms_10_gap2 ×4,8; flappy_10_gap4 ×3,0), vì lần gọi có trường mềm thất bại đã tiêu hết 5 s. Đang thử `soft_time_limit` (1 s cho lần gọi có trường mềm) trên map_1 để giảm phần này.
+- Giá phải trả là thời gian ×2,1. Phần lớn đến từ các khe hẹp (flappy_10_gap2 ×5,5; rooms_10_gap2 ×4,8; flappy_10_gap4 ×3,0), vì lần gọi có trường mềm thất bại đã tiêu hết 5 s. Thử cắt phần này bằng `soft_time_limit` 1 s (mục dưới) không được, vì mất luôn tác dụng của I1.
 
 **Trả lời RQ3 (bản có fallback).** I1 + fallback giữ nguyên success của M3, cắt độ dài vùng còn khoảng một nửa và vùng đối đầu còn ×0,73, với đường dài thêm 2,4%. Đổi lại, thời gian lập gấp đôi. Số cặp robot có xung đột vẫn không đổi: I1 rút ngắn đoạn đi chung, nhưng không làm hai robot hết gặp nhau.
+
+### `soft_time_limit` 1 s: kiểm trên map_1 (01/12/2026)
+
+**Mục đích.** Với fallback, phần lớn thời gian tăng thêm là do lần gọi có trường mềm thất bại tiêu hết 5 s. Ý tưởng: cho lần gọi đó 1 s, hết giờ thì fallback ngay.
+
+**Thiết lập.** Như lượt `soft_fallback` trên map_1 (5 môi trường, 880 kịch bản, cấu hình `c10_p2_r0.6`), cộng `soft_time_limit` 1.0. Kiểm tra độc lập: 869 lần chạy, 0 vi phạm. Bảng: [data/i1_fbt_map1/tables.md](data/i1_fbt_map1/tables.md).
+
+| | `soft_fallback` | + `soft_time_limit` 1 s |
+|---|---|---|
+| Thành công M3 / M5 (trên 880) | 443 / 462 | 439 / 430 |
+| Độ dài vùng | 0,596 [0,579; 0,612] | 0,966 [0,937; 0,995] |
+| Vùng đối đầu | 0,715 | 0,975 |
+| Tổng độ dài | 1,042 | 1,002 |
+| Thời gian lập | 1,932 [1,83; 2,06] | 1,451 [1,40; 1,50] |
+| Thất bại `time_total` M3 / M5 | 34 / 116 | 34 / 46 |
+
+**Đọc bảng.** Thời gian giảm (×1,93 → ×1,45; flappy_10_gap2 ×9,9 → ×3,5), nhưng độ dài vùng gần như về bằng M3 (0,966), đường cũng gần như giống M3 (1,002). Lý do: với trường mềm, planner thường cần hơn 1 s mới tìm ra đường, nên phần lớn lần gọi có trường mềm hết giờ và rơi về lần lập không có trường mềm. Success của M5 cũng giảm (462 → 430): một số ca trước đây chỉ giải được khi có trường mềm. Kết luận: **không dùng `soft_time_limit`**; map 2–4 chạy với cấu hình `soft_fallback` như map_0. Cờ vẫn giữ trong code (mặc định tắt) để tái lập lượt này.
+

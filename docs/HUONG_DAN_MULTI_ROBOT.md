@@ -223,8 +223,8 @@ Số liệu 75 map sau khi sửa lỗi vùng (22/11), lấy từ [KET_QUA_MULTI_
 
 ### 0.6. Tiếp theo
 
-1. Thử `soft_time_limit` (lần gọi có trường mềm chỉ 1 s) trên map_1, để giảm thời gian của fallback. Đang chạy (01/12).
-2. Chạy map 2–4 (M3 và M5 với cấu hình tốt hơn), để kết luận không dựa trên một map.
+1. ~~Thử `soft_time_limit` 1 s trên map_1~~ (01/12): thời gian ×1,45 thay vì ×1,93, nhưng độ dài vùng về 0,97, nên không dùng (KET_QUA, mục "`soft_time_limit` 1 s").
+2. Chạy map 2–4 (M3 và M5 + `soft_fallback`, cùng cấu hình map_0), để kết luận không dựa trên một map. Đang chạy từ 10:29 01/12, dự kiến 2–3 ngày.
 3. Họp GVHD: trình bày I1 + fallback, I3.
 4. Giai đoạn 2 (thứ tự qua vùng), hoặc I2 nếu nhóm muốn.
 
@@ -634,7 +634,7 @@ Code gốc ở đây là nhánh `main`: code GVHD đưa (tag `code-goc`) cộng 
 | `multi/soft_field.h` | I1: lưới 0,25 m, mỗi ô giữ đoạn gần nhất của đường đã lập; trả khoảng cách chính xác, trọng số w, hướng đẩy, độ dài có trọng số | Mode `aware` |
 | Trong `multi_robot_node.cpp`: I1 | Sau mỗi robot lập xong, thêm đường vào trường mềm; ở mode `aware`, rút gọn chỉ nhận đoạn không làm tăng độ dài có trọng số; param `order` (index, short_first, long_first) | Mode `aware`; `order` mặc định `index` |
 | Trong `multi_robot_node.cpp`: `soft_fallback` | Nếu một robot lập có trường mềm thất bại, lập lại robot đó một lần không có trường mềm (seed khác), cộng cả hai lần vào thời gian; ghi `soft_fallbacks` cho mỗi lần chạy | Khoá JSON `soft_fallback`, mặc định tắt |
-| Trong `multi_robot_node.cpp`: `soft_time_limit` (01/12, Claude đề xuất, người dùng đồng ý làm) | Khi `soft_fallback` bật, lần gọi có trường mềm dùng giới hạn thời gian ngắn hơn (`soft_time_limit` giây) thay cho 5 s, rồi đặt lại 5 s cho lần gọi sau. Vì sao: trên map_1, M5 + fallback tốn thời gian ×1,9 (×9,9 ở flappy_10_gap2), vì lần gọi có trường mềm thất bại đã tiêu hết 5 s trước khi lập lại | Khoá JSON `soft_time_limit` > 0 và `soft_fallback` bật; mặc định 0 = không đổi |
+| Trong `multi_robot_node.cpp`: `soft_time_limit` (01/12, Claude đề xuất, người dùng đồng ý làm) | Khi `soft_fallback` bật, lần gọi có trường mềm dùng giới hạn thời gian ngắn hơn (`soft_time_limit` giây) thay cho 5 s, rồi đặt lại 5 s cho lần gọi sau. Vì sao: trên map_1, M5 + fallback tốn thời gian ×1,9 (×9,9 ở flappy_10_gap2), vì lần gọi có trường mềm thất bại đã tiêu hết 5 s trước khi lập lại | Khoá JSON `soft_time_limit` > 0 và `soft_fallback` bật; mặc định 0 = không đổi. Kết quả trên map_1 (01/12): thời gian giảm nhưng mất tác dụng của I1 (độ dài vùng 0,97), nên không dùng trong các lượt sau; giữ cờ để tái lập |
 | `recompute_multi_zones.cpp` | Tính lại vùng trên đường đã lưu (sau sửa lỗi 22/11) | Chạy tay |
 | `test/test_multi_*.cpp` | Kiểm thử vùng, rút gọn, trường mềm | Chạy tay |
 | Script Python | Sinh kịch bản, chạy thí nghiệm (`--shortcut`, `--order`, `--map-ids`, `--canary`), kiểm tra độc lập, phân tích, vẽ, lưu trữ | Chạy tay |
@@ -905,6 +905,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 29/11/2026 | Thêm `soft_push_safe` (mặc định bật): bỏ lực đẩy nếu nó đẩy điểm vào vật cản | Vòng 1: phần lớn thời gian tăng thêm là vòng lặp bị phí do đẩy vào tường. Cùng mức giảm vùng, thời gian ×1,30 thay vì ×1,55 | Claude |
 | 29/11/2026 | RQ3: giữ lần chạy thứ hai của flappy_10_gap2 dù canary sau map 1,27; từ 23:27 dùng `--canary-tolerance 0.30` | Máy nóng lên cuối mỗi map dài, chạy lại không đỡ; chi phí mỗi vòng hai lần chạy khớp 1,5%; hai phương pháp xen kẽ nên tỉ số không lệch | Claude |
 | 30/11/2026 | Thêm cờ `soft_fallback` (mặc định tắt): lần lập có trường mềm thất bại thì lập lại robot đó không có trường mềm, tính cả hai lần vào thời gian. Kiểm trên map_1 trước, không chỉnh trên map_0 | RQ3: M5 mất 359 ca ở khe một lối | Claude |
+| 01/12/2026 | Không dùng `soft_time_limit`; map 2–4 chạy M3 và M5 + `soft_fallback`, cấu hình `c10_p2_r0.6`, giống map_0 | Trên map_1, `soft_time_limit` 1 s đưa độ dài vùng từ 0,60 về 0,97 và success M5 từ 462 xuống 430 | Claude |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
@@ -920,6 +921,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 29/11/2026 | Viết I1, sweep 2 vòng trên map_1, so thứ tự lập; chạy RQ3 trên map_0 | Chọn c10_p2_r0.6 safe; thứ tự không ảnh hưởng. RQ3 dừng 3 lần do canary (máy nóng) | Phân tích RQ3 |
 | 30/11/2026 | RQ3 xong; phân tích, ghi kết quả; viết `soft_fallback`, kiểm trên map_1 | Độ dài vùng ×0,48, success 91,0% → 79,0% ở khe một lối | Nếu `soft_fallback` tốt: chạy lại M5 trên map_0 |
 | 30/11–01/12/2026 | Fallback trên map_1 (success 443 → 462/880), rồi RQ3 + fallback trên map_0; ghi bảng 7.1 mọi sửa đổi; viết `soft_time_limit` | map_0: success M3 2776, M5 2783; độ dài vùng ×0,52; thời gian ×2,1. Một lần dừng do laptop chạy pin | Thử `soft_time_limit` 1 s trên map_1, rồi map 2–4 |
+| 01/12/2026 | Thử `soft_time_limit` 1 s trên map_1 (869 lần chạy, 0 vi phạm); bắt đầu map 2–4 lúc 10:29 | Thời gian ×1,45 thay vì ×1,93, nhưng độ dài vùng 0,97, success M5 430 so với 462: không dùng | Chờ map 2–4; viết nháp chương R.3, R.4 |
 
 ---
 
