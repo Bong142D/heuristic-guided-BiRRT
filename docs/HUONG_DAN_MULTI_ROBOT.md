@@ -881,8 +881,8 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 |---|---|---|
 | R.1 | Chương tổng quan: mục 1–4 | [ ] |
 | R.2 | Chương reproduce single robot | [ ] |
-| R.3 | Chương phương pháp: mục 5, 7 | [ ] |
-| R.4 | Chương thí nghiệm | [ ] |
+| R.3 | Chương phương pháp: mục 5, 7 | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md) (01/12) |
+| R.4 | Chương thí nghiệm | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md); chờ map 2–4 |
 
 ### Nhật ký quyết định
 | Ngày | Quyết định | Căn cứ | Người |
