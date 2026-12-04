@@ -665,7 +665,7 @@ Code gốc ở đây là nhánh `main`: code GVHD đưa (tag `code-goc`) cộng 
 | **M3** | **RRT-FConnect + giữ chỗ** | `fconnect+reserve` | Phương pháp chính |
 | M4 | Tách hẳn: RRT-FConnect lập lần lượt, ngắn trước; đường đã lập thành vật cản; bị chặn thì đưa robot đó lên đầu rồi lập lại, tối đa N lần | `fconnect+separated` | Mức nghiêm ngặt nhất, không cần giai đoạn 2. RQ4 |
 | M5 | M3 + I1 | `fconnect+aware` (đã làm 29/11) | RQ3 |
-| M6 | M3 + I2 | chưa làm | Bản đồ có tường |
+| M6 | M3 + I2 | bỏ (04/12) | Bản đồ có tường |
 | M7 | M3 + I3 | cờ `--shortcut` (đã làm 22/11) | Độ dài, độ trơn, số vùng |
 
 **Tiêu chí:** như mục 2.
@@ -861,7 +861,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 1.8 | Chạy thăm dò, chốt giới hạn | 1 ngày | [x] 11/11 | 15/15 môi trường, 1,73 giờ. Giữ 5 s / 60 s, M4 đến N = 8. Kết quả: mục 8, "Kết quả thăm dò" |
 | 1.9 | Thí nghiệm RQ1, RQ2, RQ4 (M0–M4) | khoảng 3,6 ngày máy | [x] 22/11 | 16/11: đã chạy 75/75 map, chạy lại `blobs_20/map_0`; bảng và hình ở [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Kiểm tra độc lập phát hiện 24 bản ghi thiếu vùng. 22/11: sửa lỗi (`9ddc01f`), tính lại vùng trên đường đã lưu: 0 vi phạm. Bảng mới `docs/data/multi_full_rezoned` |
 | 1.10 | I1: planner biết đường của robot khác, kèm so các cách chọn thứ tự | 3–4 ngày | [x] 29/11 | Mode `fconnect+aware`, `soft_*` trong JSON, `--order`. Sweep trên map_1: [data/i1_sweep](data/i1_sweep/round2.md). Thứ tự lập không ảnh hưởng |
-| 1.11 | I2: heuristic biết tường | 2 ngày | [ ] | |
+| 1.11 | ~~I2: heuristic biết tường~~ | 2 ngày | bỏ | 04/12: người dùng quyết bỏ, xem nhật ký quyết định |
 | 1.12 | I3: rút gọn đường | 1 ngày | [x] 22/11 | Cờ `--shortcut`. M0–M3 trên map_0 × 15 môi trường: độ dài −17%, số vùng −49%, số cặp xung đột gần như không đổi. Vùng đã tính lại bằng code đã sửa. Mục 8, "Kết quả I3" |
 | 1.13 | Thí nghiệm RQ3 | 2 ngày | [x] 30/11 | M5 vs M3, map_0 × 15 môi trường: độ dài vùng ×0,48, đường +2%, success 91,0% → 79,0% (khe một lối). Với `soft_fallback`: success M3 2776, M5 2783, độ dài vùng ×0,52, thời gian ×2,1. Mục 8, "Kết quả I1" |
 
@@ -907,6 +907,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 30/11/2026 | Thêm cờ `soft_fallback` (mặc định tắt): lần lập có trường mềm thất bại thì lập lại robot đó không có trường mềm, tính cả hai lần vào thời gian. Kiểm trên map_1 trước, không chỉnh trên map_0 | RQ3: M5 mất 359 ca ở khe một lối | Claude |
 | 01/12/2026 | Không dùng `soft_time_limit`; map 2–4 chạy M3 và M5 + `soft_fallback`, cấu hình `c10_p2_r0.6`, giống map_0 | Trên map_1, `soft_time_limit` 1 s đưa độ dài vùng từ 0,60 về 0,97 và success M5 từ 462 xuống 430 | Claude |
 | 04/12/2026 | Giai đoạn 2: robot là đĩa đa hướng, mô phỏng 2D; vận tốc chỉ v_max hoặc dừng (không gia tốc); RQ5 chạy trên toàn bộ map 0–4 của M3 và M5. Phạm vi (hai giai đoạn, bỏ kịch bản sự cố) tạm chốt, chờ GVHD xác nhận (Q1) | Khớp với giai đoạn 1 và kế hoạch 3 tuần; giai đoạn 2 không chạy lại planner nên dùng hết dữ liệu được | Người dùng |
+| 04/12/2026 | Bỏ I2 (heuristic biết tường). Gộp nhánh `multi-path-planning` vào `main` sau khi xong giai đoạn 2 | I1 đã là đóng góp chính của giai đoạn 1; giữ lịch 3 tuần cho giai đoạn 2. Gộp một lần khi code đa robot đã đủ | Người dùng |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
