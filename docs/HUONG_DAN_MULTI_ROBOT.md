@@ -813,7 +813,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | B: thí nghiệm | Chạy hàng loạt và phân tích, cải tiến I3 (1.12), thí nghiệm RQ2, RQ4 |
 | Cả hai | Chốt câu hỏi và đọc tài liệu, viết báo cáo |
 
-*04/12: người dùng giao phần báo cáo cho thành viên còn lại: viết chương 1, 2, 5; chuyển nháp chương 3–4 (`docs/BAO_CAO_NHAP.md`) sang mẫu của trường; vẽ hình; định dạng tài liệu tham khảo. Người dùng (cùng Claude) làm code và thí nghiệm giai đoạn 2, cung cấp số liệu cho chương 4.*
+*04/12: người dùng giao cho thành viên còn lại chuẩn bị buổi báo cáo giai đoạn 1 với GVHD: slide từ tài liệu họp, trình bày, ghi biên bản và các quyết định. Người dùng (cùng Claude) cung cấp số liệu, hình kết quả, rồi làm code giai đoạn 2.*
 
 ### Chuẩn bị (song song, không chặn việc code)
 
