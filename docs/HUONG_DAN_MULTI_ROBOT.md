@@ -906,6 +906,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 29/11/2026 | RQ3: giữ lần chạy thứ hai của flappy_10_gap2 dù canary sau map 1,27; từ 23:27 dùng `--canary-tolerance 0.30` | Máy nóng lên cuối mỗi map dài, chạy lại không đỡ; chi phí mỗi vòng hai lần chạy khớp 1,5%; hai phương pháp xen kẽ nên tỉ số không lệch | Claude |
 | 30/11/2026 | Thêm cờ `soft_fallback` (mặc định tắt): lần lập có trường mềm thất bại thì lập lại robot đó không có trường mềm, tính cả hai lần vào thời gian. Kiểm trên map_1 trước, không chỉnh trên map_0 | RQ3: M5 mất 359 ca ở khe một lối | Claude |
 | 01/12/2026 | Không dùng `soft_time_limit`; map 2–4 chạy M3 và M5 + `soft_fallback`, cấu hình `c10_p2_r0.6`, giống map_0 | Trên map_1, `soft_time_limit` 1 s đưa độ dài vùng từ 0,60 về 0,97 và success M5 từ 462 xuống 430 | Claude |
+| 04/12/2026 | Giai đoạn 2: robot là đĩa đa hướng, mô phỏng 2D; vận tốc chỉ v_max hoặc dừng (không gia tốc); RQ5 chạy trên toàn bộ map 0–4 của M3 và M5. Phạm vi (hai giai đoạn, bỏ kịch bản sự cố) tạm chốt, chờ GVHD xác nhận (Q1) | Khớp với giai đoạn 1 và kế hoạch 3 tuần; giai đoạn 2 không chạy lại planner nên dùng hết dữ liệu được | Người dùng |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
@@ -929,12 +930,14 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
-| Q1 | GVHD có đồng ý chia hai giai đoạn và bỏ các kịch bản sự cố không? | Đồng ý. Nếu vẫn cần sự cố thì thêm vào sau giai đoạn 2 |
+| Q1 | GVHD có đồng ý chia hai giai đoạn và bỏ các kịch bản sự cố không? | Đồng ý. Nếu vẫn cần sự cố thì thêm vào sau giai đoạn 2. *04/12: người dùng tạm chốt như đề xuất, cần GVHD xác nhận ở buổi họp* |
 | Q2 | Kích thước robot? | r = 0.25 m, m = 0.1 m (mục 3.3) |
 | Q3 | Có bỏ các bản đồ 40% trừ blobs không? | Bỏ. Chúng không còn lối đi cho robot có kích thước |
 | Q4 | Khoảng cách s–g trong kịch bản? | Dùng cả 50 m và 150 m; 150 m để so được với single robot |
 | Q5 | Có cần lưới mịn hơn 0.5 m không? | Giữ 0.5 m. Chỉ đổi nếu cần robot lớn hơn hoặc các bản đồ 40% |
-| Q6 | Giai đoạn 2 dùng mô hình robot nào, chạy trên đâu? | Đĩa holonomic, mô phỏng 2D. Vi sai và Gazebo là mở rộng |
+| Q6 | Giai đoạn 2 dùng mô hình robot nào, chạy trên đâu? | Đĩa holonomic, mô phỏng 2D. Vi sai và Gazebo là mở rộng. *04/12: người dùng chốt* |
+| Q7 | Vận tốc ở giai đoạn 2? | Chỉ v_max hoặc dừng chờ ở mép vùng, không mô hình gia tốc. *04/12: người dùng chốt* |
+| Q8 | RQ5 chạy trên bao nhiêu dữ liệu? | Toàn bộ map 0–4 của M3 và M5 (cùng dữ liệu RQ3). *04/12: người dùng chốt* |
 
 ---
 
