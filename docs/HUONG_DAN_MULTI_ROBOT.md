@@ -813,6 +813,8 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | B: thí nghiệm | Chạy hàng loạt và phân tích, cải tiến I3 (1.12), thí nghiệm RQ2, RQ4 |
 | Cả hai | Chốt câu hỏi và đọc tài liệu, viết báo cáo |
 
+*04/12: người dùng giao phần báo cáo cho thành viên còn lại: viết chương 1, 2, 5; chuyển nháp chương 3–4 (`docs/BAO_CAO_NHAP.md`) sang mẫu của trường; vẽ hình; định dạng tài liệu tham khảo. Người dùng (cùng Claude) làm code và thí nghiệm giai đoạn 2, cung cấp số liệu cho chương 4.*
+
 ### Chuẩn bị (song song, không chặn việc code)
 
 **Chốt câu hỏi.** Họp với GVHD, trả lời mục 10. Câu quan trọng nhất là Q1: chia hai giai đoạn và bỏ các kịch bản sự cố.
