@@ -1,6 +1,6 @@
 # Bản nháp báo cáo: chương Phương pháp và chương Thí nghiệm (giai đoạn 1)
 
-Bản nháp cho R.3 và R.4 (bảng "Báo cáo", mục 9 của [HUONG_DAN_MULTI_ROBOT.md](HUONG_DAN_MULTI_ROBOT.md)). Viết theo văn báo cáo; số liệu lấy từ [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Chỗ đánh dấu **[CHỜ]** điền khi có số liệu map 2–4 hoặc sau khi họp GVHD. Đánh số hình, bảng, tài liệu theo HUONG_DAN, mục 11; sẽ đánh lại khi ghép báo cáo.
+Bản nháp cho R.3 và R.4 (bảng "Báo cáo", mục 9 của [HUONG_DAN_MULTI_ROBOT.md](HUONG_DAN_MULTI_ROBOT.md)). Viết theo văn báo cáo; số liệu lấy từ [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Số liệu map 2–4 đã điền ngày 05/12/2026; chỗ còn đánh dấu **[CHỜ]** điền sau khi họp GVHD. Đánh số hình, bảng, tài liệu theo HUONG_DAN, mục 11; sẽ đánh lại khi ghép báo cáo.
 
 ---
 
@@ -152,7 +152,7 @@ Lượt chạy này bị máy chậm khoảng ×2,5, nên chỉ dùng số liệ
 
 ### 4.5. Planner biết đường của robot khác (I1, RQ3)
 
-**Thiết lập.** M5 so với M3, cả hai bật I3, chạy xen kẽ, cùng seed. Tham số chọn trên map_1 (mục 3.5); đánh giá trên map_0 × 15 môi trường × 200 kịch bản, và map 2–4 **[CHỜ]**.
+**Thiết lập.** M5 so với M3, cả hai bật I3, chạy xen kẽ, cùng seed. Tham số chọn trên map_1 (mục 3.5); đánh giá trên map_0 × 15 môi trường × 200 kịch bản, rồi lặp lại trên map 2, 3, 4 với cùng cấu hình, không chỉnh gì thêm (tổng 11.880 kịch bản; flappy_10_gap4/map_4 bị chia cắt nên chỉ có 80).
 
 **Bảng 4.3.** Tỉ số M5 / M3 trên map_0 (3.000 kịch bản).
 
@@ -174,9 +174,26 @@ Kiểm tra độc lập: 5.099 và 5.559 lần chạy, 0 vi phạm.
 
 **Giới hạn thời gian ngắn cho lần lập có trường mềm (bị loại).** Trên map_1 (5 môi trường hẹp, 880 kịch bản), cho lần lập có trường mềm chỉ 1 s làm thời gian giảm từ ×1,93 xuống ×1,45, nhưng độ dài vùng về 0,966 (so với 0,596) và success M5 giảm từ 462 xuống 430. Planner có trường mềm thường cần hơn 1 s, nên phần lớn lần gọi rơi về lập không có trường mềm và I1 mất tác dụng.
 
-**Map 2–4.** **[CHỜ]**: bảng như 4.3 cho từng map và gộp map 0, 2, 3, 4; kiểm tra kết luận có giữ trên nhiều bản đồ.
+**Map 2–4.** Cùng cấu hình I1 + fallback, chạy lại trên ba bản đồ khác của mỗi môi trường. Kết quả lặp lại trên từng bản đồ.
 
-**Trả lời RQ3.** I1 + fallback giữ nguyên success của M3, cắt độ dài vùng giao nhau còn khoảng một nửa và vùng đối đầu còn ×0,73, với đường dài thêm 2,4%; đổi lại thời gian lập gấp đôi. Giả thuyết đúng ở phần chồng chéo, nhưng **sai ở phần tách robot**: số cặp robot có xung đột không đổi (0,997). I1 rút ngắn đoạn đi chung nhưng không làm hai robot hết gặp nhau.
+**Bảng 4.4.** Tỉ số M5 / M3 theo bản đồ, I1 + fallback. CI 95% bootstrap theo kịch bản.
+
+| | map_0 | map_2 | map_3 | map_4 | Gộp 0, 2, 3, 4 |
+|---|---|---|---|---|---|
+| Kịch bản | 3000 | 3000 | 3000 | 2880 | 11.880 |
+| Success M3 / M5 | 2776 / 2783 | 2737 / 2765 | 2603 / 2651 | 2378 / 2420 | 10.494 / 10.619 (88,3% / 89,4%) |
+| Độ dài vùng | 0,521 | 0,553 | 0,534 | 0,477 | 0,525 [0,518; 0,531] |
+| Vùng đối đầu | 0,731 | 0,740 | 0,724 | 0,656 | 0,717 [0,707; 0,728] |
+| Tổng độ dài | 1,024 | 1,024 | 1,025 | 1,021 | 1,024 [1,023; 1,025] |
+| Số vùng | 1,203 | 1,225 | 1,229 | 1,149 | 1,205 [1,198; 1,212] |
+| Số cặp robot có xung đột | 0,997 | 1,000 | 1,001 | 0,999 | 0,999 [0,997; 1,001] |
+| Thời gian lập | 2,093 | 2,016 | 1,823 | 1,697 | 1,926 [1,885; 1,973] |
+
+Gộp bốn bản đồ, M5 thành công nhiều hơn M3 125 kịch bản. Hai phương pháp thất bại theo hai cách khác nhau: M3 thất bại chủ yếu vì một lần lập hết 5 s (1.372 lần, M5 814), còn M5 hay vượt giới hạn 60 s cho cả N robot hơn (447 lần, M3 14), vì lần lập có trường mềm thất bại rồi lập lại tốn gấp đôi. Kiểm tra độc lập trên cả bốn bản đồ: 21.113 lần chạy, 0 vi phạm, đường cách vật cản ít nhất 0,356 m.
+
+Theo môi trường (gộp bốn bản đồ): độ dài vùng còn 0,39–0,62 ở 12 môi trường; 0,69–0,91 ở ba môi trường khe một lối hoặc khe hẹp dày (narrow_20 0,691, rooms_10_gap2 0,707, flappy_10_gap2 0,908). Thời gian ×1,07–1,62 ở 11 môi trường; ×1,99 ở narrow_20 và ×3,3–4,9 ở khe hẹp (flappy_10_gap4 3,32, rooms_10_gap2 3,73, flappy_10_gap2 4,87). Theo N: độ dài vùng 0,48 (N = 2) đến 0,53 (N = 16); thời gian 1,40 đến 2,06. Bảng đầy đủ: `docs/data/i1_fallback_all`, từng bản đồ ở `docs/data/i1_fallback_map{2,3,4}`.
+
+**Trả lời RQ3.** Trên bốn bản đồ mỗi môi trường, I1 + fallback giữ success ngang M3 (nhỉnh hơn 1,1 điểm phần trăm), cắt độ dài vùng giao nhau còn khoảng một nửa (0,525) và vùng đối đầu còn ×0,72, với đường dài thêm 2,4%; đổi lại thời gian lập ×1,9. Kết quả lặp lại trên từng bản đồ (độ dài vùng 0,48–0,55). Giả thuyết đúng ở phần chồng chéo, nhưng **sai ở phần tách robot**: số cặp robot có xung đột không đổi (0,997). I1 rút ngắn đoạn đi chung nhưng không làm hai robot hết gặp nhau.
 
 ### 4.6. Thảo luận
 
@@ -188,6 +205,6 @@ Kiểm tra độc lập: 5.099 và 5.559 lần chạy, 0 vi phạm.
 ### 4.7. Giới hạn của thí nghiệm
 
 - 1 lần chạy mỗi kịch bản; biến thiên đến từ 200 kịch bản mỗi bản đồ, không phải từ seed.
-- I3 và I1 được đánh giá trên một phần bản đồ (I3: map_0; I1: map_0 và map 2–4 **[CHỜ]**), không phải đủ 75.
+- I3 và I1 được đánh giá trên một phần bản đồ (I3: map_0; I1: map_0, 2, 3, 4; map_1 dùng để chọn tham số), không phải đủ 75.
 - Lưới 0,5 m buộc dùng robot nhỏ và bỏ ba môi trường 40%; kết quả không so trực tiếp được với single robot (robot dạng điểm).
 - Giai đoạn 1 chưa có thời gian: chưa đo được vùng ngắn hơn có thực sự giảm thời gian chờ không (RQ5, giai đoạn 2).

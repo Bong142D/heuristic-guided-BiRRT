@@ -179,6 +179,8 @@ Phần đo khoảng cách có bản C++ tăng tốc ([multi_check_native.cpp](..
 | 22/11 | Phân tích I3; thêm `--canary`; sửa lỗi vùng (`resample` giữ đỉnh, `vertexGuard`), thêm kiểm thử và `recompute_multi_zones`; tính lại vùng cho 75 + 15 map | I3: đường −17%, số vùng −49%. Kiểm thử vùng: 0 sai trên 6.000 cặp ngẫu nhiên. Kiểm tra độc lập sau khi tính lại: **0 vi phạm**, nên **1.9 xong** |
 | 29/11 | Viết I1 (mode `aware`, bước 6b), quét tham số trên map_1 (2 vòng, 51 cấu hình, 4 môi trường), so 3 thứ tự lập; chạy RQ3 (M3 và M5, cả hai rút gọn) trên map_0 × 15 môi trường | Sweep: độ dài vùng còn 0,48 lần, đường +3%, thời gian ×1,3; số cặp xung đột không đổi. Thứ tự lập không ảnh hưởng. Kết quả RQ3: mục 8, "Kết quả I1" |
 | 30/11 | RQ3 xong (04:34), phân tích, kiểm tra độc lập (0 vi phạm); viết cờ `soft_fallback` và kiểm trên map_1 | Độ dài vùng ×0,48, đường +2%, thời gian ×1,4, cặp xung đột không đổi; success 91,0% → 79,0%, mất ở các khe một lối |
+| 01/12 | RQ3 + fallback trên map_0; thử `soft_time_limit` trên map_1 (không dùng); bắt đầu map 2–4 | map_0: success giữ nguyên, độ dài vùng ×0,52, thời gian ×2,1 |
+| 01–05/12 | Map 2–4 (M3 và M5 + fallback), xong 04:19 05/12. Máy chậm nhiều lần (chạy pin, chậm ×4 cả ngày 03/12, khởi động lại thì hết); canary đánh dấu chậm và chạy lại 6 kết quả | Kết quả lặp lại trên từng bản đồ. Gộp map 0, 2, 3, 4: độ dài vùng ×0,525, thời gian ×1,93. Kiểm tra độc lập 21.113 lần chạy, 0 vi phạm |
 
 ### 0.5. Kết quả chính đến nay
 
@@ -216,17 +218,18 @@ Số liệu 75 map sau khi sửa lỗi vùng (22/11), lấy từ [KET_QUA_MULTI_
   - success 91,0% → 79,0%: mất ở các khe một lối (flappy_10_gap2 122 → 25, narrow_20 100 → 33, rooms_10_gap2 186 → 81).
 
   I1 làm đường đi chung ít hơn hẳn nhưng không tách được robot; ở chỗ chỉ có một lối, trường mềm gần như bít lối đó.
-- **RQ3 với `soft_fallback`** (lập lại không có trường mềm khi lần đầu thất bại; kiểm trên map_1 rồi chạy map_0):
-  - success M3 92,5%, M5 92,8%: lấy lại hết;
-  - độ dài vùng ×0,52, vùng đối đầu ×0,73, đường +2,4%;
-  - thời gian lập ×2,1, chủ yếu ở các khe hẹp.
+- **RQ3 với `soft_fallback`** (lập lại không có trường mềm khi lần đầu thất bại; kiểm trên map_1, rồi chạy map 0, 2, 3, 4 × 15 môi trường, 11.880 kịch bản):
+  - success M3 88,3%, M5 89,4%: lấy lại hết, nhỉnh hơn M3;
+  - độ dài vùng ×0,525, vùng đối đầu ×0,72, đường +2,4%, số cặp xung đột không đổi;
+  - thời gian lập ×1,9, chủ yếu ở các khe hẹp (×3,3–4,9);
+  - lặp lại trên từng bản đồ: độ dài vùng 0,48–0,55 (KET_QUA, mục "Map 2–4").
 
 ### 0.6. Tiếp theo
 
 1. ~~Thử `soft_time_limit` 1 s trên map_1~~ (01/12): thời gian ×1,45 thay vì ×1,93, nhưng độ dài vùng về 0,97, nên không dùng (KET_QUA, mục "`soft_time_limit` 1 s").
-2. Chạy map 2–4 (M3 và M5 + `soft_fallback`, cùng cấu hình map_0), để kết luận không dựa trên một map. Đang chạy từ 10:29 01/12, dự kiến 2–3 ngày.
+2. ~~Chạy map 2–4~~ (01–05/12): kết quả lặp lại trên từng bản đồ (mục 0.5).
 3. Họp GVHD: trình bày I1 + fallback, I3.
-4. Giai đoạn 2 (thứ tự qua vùng), hoặc I2 nếu nhóm muốn.
+4. Giai đoạn 2 (thứ tự qua vùng). I2 đã bỏ (04/12).
 
 ---
 
@@ -787,6 +790,8 @@ Success: M3 2729/3000, M5 2370/3000. Gần như toàn bộ phần mất nằm �
 
 **Bản có `soft_fallback` (30/11–01/12).** Lần lập có trường mềm thất bại thì lập lại robot đó không có trường mềm. Chạy lại cả M3 và M5 trên map_0: success M3 2776, M5 2783; độ dài vùng 0,521 [0,509; 0,533]; vùng đối đầu 0,731; đường 1,024; cặp xung đột 0,997; thời gian ×2,09. Chi tiết: KET_QUA_MULTI_ROBOT.md, mục "RQ3 với `soft_fallback`"; [data/i1_fallback](data/i1_fallback/tables.md).
 
+**Map 2–4 (01–05/12).** Cùng cấu hình, không chỉnh gì thêm. Gộp map 0, 2, 3, 4 (11.880 kịch bản): success M3 10.494, M5 10.619; độ dài vùng 0,525 [0,518; 0,531]; vùng đối đầu 0,717; đường 1,024; cặp xung đột 0,999; thời gian ×1,93. Từng map: độ dài vùng 0,521 / 0,553 / 0,534 / 0,477, thời gian ×2,09 / 2,02 / 1,82 / 1,70. Kết luận RQ3 giữ nguyên trên nhiều bản đồ. Chi tiết: KET_QUA_MULTI_ROBOT.md, mục "Map 2–4"; [data/i1_fallback_all](data/i1_fallback_all/tables.md), từng map ở `data/i1_fallback_map{2,3,4}`.
+
 **Lưu ý về đo:** laptop nóng lên sau mỗi map dài, canary sau map vượt 1,15. flappy_10_gap2 giữ lần chạy thứ hai (chi phí mỗi vòng hai lần chạy khớp 1,5%); từ 23:27 29/11 ngưỡng canary 0,30. Tỉ số thời gian không bị ảnh hưởng vì hai phương pháp xen kẽ.
 
 ---
@@ -884,7 +889,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | R.1 | Chương tổng quan: mục 1–4 | [ ] |
 | R.2 | Chương reproduce single robot | [ ] |
 | R.3 | Chương phương pháp: mục 5, 7 | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md) (01/12) |
-| R.4 | Chương thí nghiệm | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md); chờ map 2–4 |
+| R.4 | Chương thí nghiệm | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md); đã có map 2–4 (05/12) |
 
 ### Nhật ký quyết định
 | Ngày | Quyết định | Căn cứ | Người |
@@ -926,6 +931,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 30/11/2026 | RQ3 xong; phân tích, ghi kết quả; viết `soft_fallback`, kiểm trên map_1 | Độ dài vùng ×0,48, success 91,0% → 79,0% ở khe một lối | Nếu `soft_fallback` tốt: chạy lại M5 trên map_0 |
 | 30/11–01/12/2026 | Fallback trên map_1 (success 443 → 462/880), rồi RQ3 + fallback trên map_0; ghi bảng 7.1 mọi sửa đổi; viết `soft_time_limit` | map_0: success M3 2776, M5 2783; độ dài vùng ×0,52; thời gian ×2,1. Một lần dừng do laptop chạy pin | Thử `soft_time_limit` 1 s trên map_1, rồi map 2–4 |
 | 01/12/2026 | Thử `soft_time_limit` 1 s trên map_1 (869 lần chạy, 0 vi phạm); bắt đầu map 2–4 lúc 10:29 | Thời gian ×1,45 thay vì ×1,93, nhưng độ dài vùng 0,97, success M5 430 so với 462: không dùng | Chờ map 2–4; viết nháp chương R.3, R.4 |
+| 01–05/12/2026 | Map 2–4 xong (04:19 05/12), phân tích từng map và gộp; điền BAO_CAO_NHAP, cập nhật tài liệu họp | Gộp map 0, 2, 3, 4: success M3 10.494, M5 10.619 / 11.880; độ dài vùng ×0,525; thời gian ×1,93; 0 vi phạm. Máy chậm ×4 cả ngày 03/12 dù cắm sạc, khởi động lại thì hết; map_4 flappy_20 chạy lại vì máy hết pin giữa chừng | Họp GVHD, rồi giai đoạn 2 |
 
 ---
 

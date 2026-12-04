@@ -366,3 +366,39 @@ Success của M3 giữa hai lượt khác nhau một chút (2729 và 2776), dù 
 
 **Đọc bảng.** Thời gian giảm (×1,93 → ×1,45; flappy_10_gap2 ×9,9 → ×3,5), nhưng độ dài vùng gần như về bằng M3 (0,966), đường cũng gần như giống M3 (1,002). Lý do: với trường mềm, planner thường cần hơn 1 s mới tìm ra đường, nên phần lớn lần gọi có trường mềm hết giờ và rơi về lần lập không có trường mềm. Success của M5 cũng giảm (462 → 430): một số ca trước đây chỉ giải được khi có trường mềm. Kết luận: **không dùng `soft_time_limit`**; map 2–4 chạy với cấu hình `soft_fallback` như map_0. Cờ vẫn giữ trong code (mặc định tắt) để tái lập lượt này.
 
+
+### Map 2–4: RQ3 + `soft_fallback` trên ba bản đồ khác (01–05/12/2026)
+
+**Thiết lập.** Như map_0: M3 và M5 + `soft_fallback`, cấu hình `c10_p2_r0.6`, chạy xen kẽ, cùng seed, cả hai rút gọn. Không chỉnh tham số sau khi xem map_0. Kết quả ghi vào cùng thư mục `~/rrt_results/multi/i1_rq3_fb/results` (map_0 đã có, bị bỏ qua). flappy_10_gap4/map_4 bị chia cắt, chỉ sinh được 80 kịch bản, nên tổng là 8.880 kịch bản cho map 2–4.
+
+**Máy chậm và chạy lại.** Chạy từ 10:29 01/12 đến 04:19 05/12. Canary đánh dấu chậm 6 kết quả, các bản đồ đó được chạy lại:
+- laptop chạy pin (01:03, 01:17 và 10:02 ngày 02/12): flappy_10_gap6/map_3 (hai lần), flappy_20/map_2;
+- cắm sạc nhưng máy vẫn chậm (15:40 02/12, 08:20 03/12): flappy_20/map_3 (hai lần). Cả ngày 03/12 máy chậm ×3,5–7,5 dù cắm sạc và đặt Best performance, canary chặn trước khi vào bản đồ; khởi động lại laptop thì về bình thường (canary 1,04);
+- đêm 03–04/12 sạc bị tuột, máy hết pin giữa flappy_20/map_4 (canary sau map 2,01; chi phí mỗi vòng của M3 ở phần năm cuối 27,0 µs, so với 12–15 µs ở map_2 và map_3).
+
+Từ lúc khởi động lại, mọi canary nằm trong 0,94–1,04. Các file `*_result.slow.*.json` được giữ để đối chiếu, không dùng. Lần chạy lại tự động bằng `run_i1_rq3fb_loop.ps1` (ngoài repo): chờ cắm sạc ổn định, chạy lại tối đa 8 lần.
+
+Kiểm tra độc lập trên cả map 0, 2, 3, 4: 21.113 lần chạy, 0 vi phạm, đường gần vật cản nhất cách 0,356 m.
+
+**Bảng.** Tỉ số M5 / M3, CI 95% bootstrap theo kịch bản. Bảng đầy đủ: [data/i1_fallback_all](data/i1_fallback_all/tables.md) (gộp map 0, 2, 3, 4), [data/i1_fallback_maps234](data/i1_fallback_maps234/tables.md), từng map ở [map2](data/i1_fallback_map2/tables.md), [map3](data/i1_fallback_map3/tables.md), [map4](data/i1_fallback_map4/tables.md).
+
+| | map_0 | map_2 | map_3 | map_4 | Gộp 0, 2, 3, 4 |
+|---|---|---|---|---|---|
+| Kịch bản | 3000 | 3000 | 3000 | 2880 | 11.880 |
+| Success M3 / M5 | 2776 / 2783 | 2737 / 2765 | 2603 / 2651 | 2378 / 2420 | 10.494 / 10.619 |
+| Độ dài vùng | 0,521 | 0,553 | 0,534 | 0,477 | 0,525 [0,518; 0,531] |
+| Vùng đối đầu | 0,731 | 0,740 | 0,724 | 0,656 | 0,717 [0,707; 0,728] |
+| Tổng độ dài | 1,024 | 1,024 | 1,025 | 1,021 | 1,024 [1,023; 1,025] |
+| Số vùng | 1,203 | 1,225 | 1,229 | 1,149 | 1,205 [1,198; 1,212] |
+| Cặp xung đột | 0,997 | 1,000 | 1,001 | 0,999 | 0,999 [0,997; 1,001] |
+| Thời gian lập | 2,093 | 2,016 | 1,823 | 1,697 | 1,926 [1,885; 1,973] |
+| Chồng chéo TB M3 → M5 | 0,230 → 0,144 | 0,238 → 0,150 | 0,241 → 0,148 | 0,206 → 0,124 | 0,230 → 0,142 |
+
+**Đọc bảng.**
+- Kết quả map_0 lặp lại trên cả ba bản đồ mới: độ dài vùng 0,48–0,55, đường +2,1–2,5%, cặp xung đột không đổi.
+- Success: M5 nhỉnh hơn M3 ở mọi map (gộp 89,4% so với 88,3%). Kiểu thất bại khác nhau: M3 hết 5 s ở một lần lập 1.372 lần (M5 814); M5 vượt 60 s cho cả N robot 447 lần (M3 14), vì lần lập có trường mềm thất bại rồi lập lại.
+- Theo môi trường (gộp): độ dài vùng 0,39–0,62 ở 12 môi trường; cao hơn ở narrow_20 (0,691), rooms_10_gap2 (0,707), flappy_10_gap2 (0,908), nơi robot buộc đi chung khe. Thời gian ×1,07–1,62 ở 11 môi trường, ×1,99 ở narrow_20, ×3,3–4,9 ở khe hẹp (flappy_10_gap4, rooms_10_gap2, flappy_10_gap2).
+- Theo N: độ dài vùng 0,48 (N = 2) đến 0,53 (N = 16); thời gian ×1,40 đến ×2,06.
+- Thời gian gộp ×1,93, thấp hơn map_0 (×2,09); map_0 là map nặng nhất về thời gian.
+
+**Kết luận RQ3 (cuối giai đoạn 1).** Trên 4 bản đồ × 15 môi trường, I1 + fallback giữ success ngang M3, cắt độ dài vùng giao nhau còn khoảng một nửa và vùng đối đầu còn khoảng ba phần tư, đường dài thêm 2,4%, đổi lại thời gian lập ×1,9. Số cặp robot có xung đột không đổi, nên giai đoạn 2 vẫn cần.
