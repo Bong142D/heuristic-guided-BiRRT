@@ -402,3 +402,8 @@ Kiểm tra độc lập trên cả map 0, 2, 3, 4: 21.113 lần chạy, 0 vi ph�
 - Thời gian gộp ×1,93, thấp hơn map_0 (×2,09); map_0 là map nặng nhất về thời gian.
 
 **Kết luận RQ3 (cuối giai đoạn 1).** Trên 4 bản đồ × 15 môi trường, I1 + fallback giữ success ngang M3, cắt độ dài vùng giao nhau còn khoảng một nửa và vùng đối đầu còn khoảng ba phần tư, đường dài thêm 2,4%, đổi lại thời gian lập ×1,9. Số cặp robot có xung đột không đổi, nên giai đoạn 2 vẫn cần.
+
+**Hình minh hoạ (map_0, vẽ ngày 05/12).** Mỗi hình đặt M3 (trái) cạnh M5 (phải) trên cùng một kịch bản. Đoạn đỏ đậm là đường nằm trong vùng giao nhau. Ví dụ được chọn từ các kịch bản M5 cắt độ dài vùng mạnh nhất (`pick_demo.py`, ngoài repo: N = 4 hoặc 8, cả hai thành công, độ dài vùng M3 ≥ 20 m), nên đây là trường hợp rõ nhất, không phải điển hình (tỉ số trung bình 0,525). Vẽ bằng `plot_multi_paths.py`.
+- [blobs_20, kịch bản 100 (parallel), N = 8](figures/m3_vs_m5_blobs_20_100.png): phần đường nằm trong vùng 19,1% → 4,3%; cặp xung đột 13 → 9; đường 1894 → 1730 m. Nên dùng hình này cho slide.
+- [flappy_10, kịch bản 95 (parallel), N = 4](figures/m3_vs_m5_flappy_10_95.png): M3 cho các robot đi chung một hành lang dài (46,5%); M5 tách đường ra (8,8%), nhưng vẫn 32 vùng trong 6 cặp vì phải qua cùng các khe. Hình này giải thích vì sao số cặp xung đột không giảm.
+- [rooms_10, kịch bản 109 (parallel), N = 8](figures/m3_vs_m5_rooms_10_109.png): 15,1% → 3,1%; đường gần như không đổi (1494 → 1496 m).

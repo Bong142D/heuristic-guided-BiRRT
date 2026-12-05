@@ -932,6 +932,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 30/11–01/12/2026 | Fallback trên map_1 (success 443 → 462/880), rồi RQ3 + fallback trên map_0; ghi bảng 7.1 mọi sửa đổi; viết `soft_time_limit` | map_0: success M3 2776, M5 2783; độ dài vùng ×0,52; thời gian ×2,1. Một lần dừng do laptop chạy pin | Thử `soft_time_limit` 1 s trên map_1, rồi map 2–4 |
 | 01/12/2026 | Thử `soft_time_limit` 1 s trên map_1 (869 lần chạy, 0 vi phạm); bắt đầu map 2–4 lúc 10:29 | Thời gian ×1,45 thay vì ×1,93, nhưng độ dài vùng 0,97, success M5 430 so với 462: không dùng | Chờ map 2–4; viết nháp chương R.3, R.4 |
 | 01–05/12/2026 | Map 2–4 xong (04:19 05/12), phân tích từng map và gộp; điền BAO_CAO_NHAP, cập nhật tài liệu họp | Gộp map 0, 2, 3, 4: success M3 10.494, M5 10.619 / 11.880; độ dài vùng ×0,525; thời gian ×1,93; 0 vi phạm. Máy chậm ×4 cả ngày 03/12 dù cắm sạc, khởi động lại thì hết; map_4 flappy_20 chạy lại vì máy hết pin giữa chừng | Họp GVHD, rồi giai đoạn 2 |
+| 05/12/2026 | Vẽ hình minh hoạ M3 và M5 cho buổi họp (`docs/figures/m3_vs_m5_*.png`, chọn bằng `pick_demo.py`) | Ba hình trên map_0 (blobs_20, flappy_10, rooms_10), là các trường hợp rõ nhất, không phải điển hình. Không sửa code | Họp GVHD, rồi giai đoạn 2 |
 
 ---
 
