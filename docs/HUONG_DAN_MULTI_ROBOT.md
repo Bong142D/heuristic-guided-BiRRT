@@ -646,16 +646,83 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 | Hình động kế hoạch (06/12) | `animate_multi_plan.py` (mới) | GIF hai khung cùng đồng hồ: M3 và M5, hoặc `--delays` (chạy theo thứ tự và theo giờ cố định, đánh dấu va chạm). Dùng đúng các bước và số ngẫu nhiên của `coordinate_multi.py` |
 | Phát lại trên RViz (06/12) | `rviz_multi_plan.py` (mới), `rviz/multi_plan.rviz` (mới) | Robot đúng kích thước thật, có quầng 4 m để nhìn từ xa; các phương án đặt cạnh nhau theo x. Cách chạy dưới bảng này |
 
-**Xem mô phỏng trên RViz** (Ubuntu-20.04; cửa sổ hiện trên Windows nhờ WSLg):
+**Xem mô phỏng trên RViz** (Ubuntu-20.04; cửa sổ hiện trên Windows nhờ WSLg)
+
+Lần đầu, mở hai terminal Ubuntu-20.04.
+
+Terminal 1, để chạy suốt:
+```
+source /opt/ros/noetic/setup.bash
+roscore
+```
+Terminal 2, mở RViz một lần rồi để đó:
 ```
 source /opt/ros/noetic/setup.bash
 export DISABLE_ROS1_EOL_WARNINGS=1      # tắt hộp thoại "ROS 1 hết hạn" che mất RViz
-roscore &
 cd /mnt/c/Users/Bong/heuristic-guided-BiRRT
-python3 rviz_multi_plan.py ~/rrt_results/multi/i1_rq3_fb/results/flappy_10_gap4/map_0_result.json --scenario 142 --speed 10 --loop &
-rviz -d rviz/multi_plan.rviz
+rviz -d rviz/multi_plan.rviz &
 ```
-Thêm `--delays` để xem chạy theo thứ tự và theo giờ cố định khi robot bị trễ. Vòng tròn đỏ là chỗ hai robot gần nhau dưới 0,5 m. Lăn chuột để phóng to, thấy được robot thật.
+Mỗi lần xem một kịch bản, chạy ở terminal 2. Bấm Ctrl+C rồi chạy lệnh khác để đổi kịch bản; RViz tự cập nhật, không cần mở lại.
+```
+R=~/rrt_results/multi/i1_rq3_fb/results
+python3 rviz_multi_plan.py $R/<môi trường>/map_<m>_result.json --scenario <số> --speed 10 --loop
+```
+- `<môi trường>`: một trong 15 tên ở bảng dưới.
+- `<m>`: 0, 2, 3 hoặc 4. Map_1 là map chỉnh tham số, không có lượt M3 và M5 + fallback, nên không xem được. flappy_10_gap4/map_4 chỉ có 80 kịch bản.
+- `--speed 10`: 1 giây thật bằng 10 giây mô phỏng. Đặt `--speed 30` để xem nhanh hơn.
+- Thêm `--delays` để xem đường M3 khi robot bị trễ: bên trái chạy theo thứ tự, bên phải chạy theo giờ cố định. Vòng tròn đỏ là chỗ hai robot gần nhau dưới 0,5 m. Thêm `--methods fconnect+aware` để xem đường M5 thay vì M3.
+- Nếu một trong hai phương pháp không lập được đường cho kịch bản đó, lệnh báo lỗi. Khi đó chọn số khác; các số trong bảng dưới đều chạy được.
+
+Cách đọc màn hình:
+- Bên trái là M3, bên phải là M5, chạy cùng đồng hồ. Dòng chữ trên mỗi bản đồ cho thời gian, số robot đang chờ và số robot đã tới đích.
+- Đường đỏ là vùng giao nhau.
+- Robot đúng kích thước thật (đĩa 0,5 m). Quầng màu 4 m quanh robot chỉ để nhìn thấy từ xa.
+- Robot có nền đen là đang đứng chờ.
+- Lăn chuột để phóng to, giữ chuột giữa để kéo.
+
+**Số kịch bản.** Mỗi loại kịch bản chiếm 40 số, mỗi mức N chiếm 10 số:
+
+| Loại | N = 2 | N = 4 | N = 8 | N = 16 |
+|---|---|---|---|---|
+| random_50 (đầu, đích ngẫu nhiên, cách nhau khoảng 50 m) | 0–9 | 10–19 | 20–29 | 30–39 |
+| random_150 (cách nhau khoảng 150 m) | 40–49 | 50–59 | 60–69 | 70–79 |
+| parallel (đi cùng chiều) | 80–89 | 90–99 | 100–109 | 110–119 |
+| crossing (cắt ngang nhau) | 120–129 | 130–139 | 140–149 | 150–159 |
+| swap (đổi chỗ, đi ngược chiều) | 160–169 | 170–179 | 180–189 | 190–199 |
+
+**Một kịch bản đại diện cho mỗi môi trường × loại** (map_0, N = 8). Cách chọn: trong 10 kịch bản của ô, lấy kịch bản mà cả M3 và M5 đều lập được kế hoạch, và có tỉ số makespan M5/M3 gần trung vị nhất. Vì vậy đây là kịch bản điển hình, không phải kịch bản đẹp nhất. Ghi chú trong ngoặc là tổng thời gian chờ M3 / M5 (giây).
+
+| Môi trường | random_50 | random_150 | parallel | crossing | swap |
+|---|---|---|---|---|---|
+| blobs_10 | 22 (0 / 0) | 61 (42 / 8) | 100 (3 / 0) | 147 (58 / 22) | 180 (0 / 0) |
+| blobs_20 | 20 (0 / 2) | 64 (9 / 0) | 100 (79 / 1) | 144 (110 / 8) | 183 (0 / 0) |
+| blobs_40 | 23 (12 / 0) | 68 (55 / 20) | 109 (743 / 766) | 143 (308 / 51) | 183 (74 / 35) |
+| flappy_10 | 24 (5 / 6) | 65 (243 / 0) | 107 (1667 / 116) | 140 (1120 / 77) | 183 (931 / 9) |
+| flappy_10_gap2 | 29 (41 / 0) | 63 (340 / 382) | 108 (1758 / 1507) | 140 (1167 / 441) | 180 (1147 / 739) |
+| flappy_10_gap4 | 24 (125 / 1) | 61 (53 / 0) | 103 (1351 / 89) | 144 (1322 / 292) | 182 (502 / 15) |
+| flappy_10_gap6 | 22 (9 / 0) | 68 (168 / 122) | 103 (665 / 47) | 148 (943 / 33) | 183 (480 / 105) |
+| flappy_20 | 26 (7 / 0) | 62 (22 / 82) | 107 (268 / 12) | 148 (287 / 140) | 189 (115 / 24) |
+| narrow_10 | 20 (38 / 0) | 68 (47 / 12) | 100 (285 / 16) | 141 (148 / 91) | 186 (145 / 0) |
+| narrow_20 | 27 (85 / 32) | 61 (332 / 402) | 104 (818 / 929) | 143 (246 / 630) | 172, N = 4 (30 / 3) |
+| rooms_10 | 23 (0 / 0) | 67 (0 / 0) | 108 (44 / 5) | 140 (2 / 7) | 181 (0 / 0) |
+| rooms_10_gap2 | 29 (1 / 3) | 61 (7 / 10) | 105 (162 / 63) | 142 (171 / 30) | 180 (15 / 1) |
+| rooms_10_gap4 | 25 (27 / 0) | 69 (2 / 0) | 103 (216 / 18) | 149 (39 / 5) | 183 (0 / 0) |
+| rooms_10_gap6 | 27 (0 / 0) | 63 (0 / 0) | 103 (5 / 2) | 141 (30 / 1) | 182 (0 / 0) |
+| rooms_20 | 23 (8 / 0) | 61 (14 / 0) | 106 (30 / 6) | 145 (49 / 0) | 184 (7 / 0) |
+
+Ở narrow_20 × swap, không có kịch bản N = 8 nào mà cả hai phương pháp đều lập được, nên ô đó dùng N = 4. Muốn xem N khác trong cùng loại thì cộng hoặc trừ 10 vào số kịch bản, ví dụ 144 → 154 là crossing với N = 16. Cùng số kịch bản dùng được trên map 2, 3, 4, nhưng đó là kịch bản khác và có thể một phương pháp thất bại.
+
+**Nên xem trước** (map_0):
+
+| Lệnh (sau `$R/`) | Thấy gì |
+|---|---|
+| `flappy_10/map_0_result.json --scenario 107` | Khác biệt điển hình ở flappy: M3 xếp hàng ở khe, chờ 1667 s; M5 chờ 116 s, xong sớm hơn 245 s |
+| `rooms_10/map_0_result.json --scenario 108` | Bản đồ nhiều lối: cả hai gần như không phải chờ |
+| `flappy_10_gap2/map_0_result.json --scenario 108` | Ngoại lệ, khe một lối: M5 không tách được đường, cả hai đều chờ lâu |
+| `narrow_20/map_0_result.json --scenario 143` | Trường hợp M5 kém hơn: M5 chờ 630 s, M3 chờ 246 s |
+| `flappy_10_gap4/map_0_result.json --scenario 142 --delays` | Robot bị trễ: chạy theo thứ tự thì an toàn, chạy theo giờ cố định thì có va chạm (vòng đỏ) |
+
+Tắt hết: Ctrl+C ở cả hai terminal và đóng cửa sổ RViz.
 
 ### 7.1. Danh sách sửa đổi so với code gốc (chi tiết)
 
