@@ -407,3 +407,29 @@ Kiểm tra độc lập trên cả map 0, 2, 3, 4: 21.113 lần chạy, 0 vi ph�
 - [blobs_20, kịch bản 100 (parallel), N = 8](figures/m3_vs_m5_blobs_20_100.png): phần đường nằm trong vùng 19,1% → 4,3%; cặp xung đột 13 → 9; đường 1894 → 1730 m. Nên dùng hình này cho slide.
 - [flappy_10, kịch bản 95 (parallel), N = 4](figures/m3_vs_m5_flappy_10_95.png): M3 cho các robot đi chung một hành lang dài (46,5%); M5 tách đường ra (8,8%), nhưng vẫn 32 vùng trong 6 cặp vì phải qua cùng các khe. Hình này giải thích vì sao số cặp xung đột không giảm.
 - [rooms_10, kịch bản 109 (parallel), N = 8](figures/m3_vs_m5_rooms_10_109.png): 15,1% → 3,1%; đường gần như không đổi (1494 → 1496 m).
+
+## Giai đoạn 2: thứ tự qua vùng và sửa deadlock, thử trên map_0 (06/12/2026)
+
+**Thiết lập.** `coordinate_multi.py` (thiết kế ở HUONG_DAN, mục 5.6), chạy trên đường đã lưu của lượt RQ3 + fallback (`~/rrt_results/multi/i1_rq3_fb`, map_0, 15 môi trường), chỉ các lần chạy thành công: M3 2776, M5 2783. Tham số: `eps` = 0,2 m, v_max = 1 m/s, sửa deadlock bằng đổi thứ tự (tối đa 200 lần lập lịch), kiểm tra độc lập mỗi 0,05 s. Chạy 15 tiến trình song song trong 6 phút 39 giây.
+
+**Deadlock với thứ tự mặc định** (robot tới vùng trước thì đi trước):
+
+| | M3 | M5 |
+|---|---|---|
+| Kịch bản | 2776 | 2783 |
+| Có deadlock | 166 (6,0%) | 44 (1,6%) |
+| Theo N = 2 / 4 / 8 / 16 | 0 / 2 / 27 / 137 | 0 / 1 / 6 / 37 |
+| Sửa được bằng đổi thứ tự | 159 | 43 |
+| Chưa sửa được | 7 | 1 |
+| Ràng buộc điểm đầu/đích ngược nhau | 0 | 0 |
+
+- Deadlock nhiều nhất ở flappy (11–30 trên 200 kịch bản với M3) và narrow_10. Ở blobs và rooms chỉ 1–8.
+- Đổi thứ tự thường gỡ được sau 3 lần lập lịch (trung vị). Nhiều nhất phải đổi 25 vùng (M3) và 13 vùng (M5).
+- 8 kịch bản chưa gỡ được đều có N = 16, ở narrow_20, flappy_10_gap2 và flappy_10_gap4. Những kịch bản này cần lập lại đường (phần còn lại của B2).
+- Kiểm tra độc lập trên 5.551 kế hoạch: không có va chạm. Khoảng cách nhỏ nhất giữa hai robot là 0,5993 m, ngưỡng va chạm là 0,5 m. Có 6 kế hoạch xuống dưới D = 0,6 m, nhưng chỉ dưới 1 mm, đúng cỡ sai số do lấy mẫu vùng (khoảng 2 mm, xem `conflict_zones.h`).
+
+**Gợi ý cho RQ5, chưa phải kết quả.** Trung bình trên các kịch bản lập được kế hoạch, theo từng môi trường:
+- Tổng thời gian chờ của M5 thấp hơn M3 nhiều lần, ví dụ flappy_10: 199 s so với 1111 s.
+- Makespan so với lúc đi không chờ: M5 ×1,00–1,15, M3 ×1,02–1,35.
+
+Các số này chưa ghép cặp: M3 và M5 không thành công trên đúng cùng một tập kịch bản. Thí nghiệm RQ5 (2.4) sẽ so ghép cặp, có CI, trên map 0, 2, 3, 4, và có thêm baseline chạy theo giờ cố định.

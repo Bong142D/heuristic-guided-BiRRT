@@ -229,7 +229,7 @@ Số liệu 75 map sau khi sửa lỗi vùng (22/11), lấy từ [KET_QUA_MULTI_
 1. ~~Thử `soft_time_limit` 1 s trên map_1~~ (01/12): thời gian ×1,45 thay vì ×1,93, nhưng độ dài vùng về 0,97, nên không dùng (KET_QUA, mục "`soft_time_limit` 1 s").
 2. ~~Chạy map 2–4~~ (01–05/12): kết quả lặp lại trên từng bản đồ (mục 0.5).
 3. Họp GVHD: trình bày I1 + fallback, I3.
-4. Giai đoạn 2 (thứ tự qua vùng). I2 đã bỏ (04/12).
+4. Giai đoạn 2 (thứ tự qua vùng). I2 đã bỏ (04/12). Bắt đầu 06/12: 2.1 xong, 2.2 xong phần đổi thứ tự (mục 9).
 
 ---
 
@@ -562,6 +562,26 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 
 **B3. Thực thi.** Robot đi dọc đường; trước một vùng, chờ ở mép vùng cho tới khi các robot phải đi trước đã ra khỏi vùng. Bộ mô phỏng 2D kiểm tra va chạm độc lập ở mỗi bước. Baseline: thực thi theo giờ cố định.
 
+**Chi tiết đã làm (06/12, `coordinate_multi.py`).**
+- *Vì sao chỉ cần xét vùng.* Vùng của cặp (a, b) là các đoạn trên hai đường mà điểm của đường này cách điểm của đường kia dưới D. Ngoài mọi vùng của cặp, hai robot luôn cách nhau ít nhất D. Nên điều kiện an toàn duy nhất là: a và b không cùng lúc nằm trong một vùng của chúng.
+- *Nới đoạn.* Mỗi đoạn [in, out] được nới thêm `eps` = 0,2 m về hai phía, để bù việc đầu vùng chỉ được lấy mẫu với bước 0,1 m.
+- *Sự kiện.* Mỗi robot có các sự kiện vào(z) tại in − eps và ra(z) tại out + eps, sắp theo vị trí dọc đường. Nếu hai sự kiện trùng vị trí thì sự kiện ra đứng trước.
+- *Đồ thị.* Nút là sự kiện. Có hai loại cạnh:
+  - nối các sự kiện liên tiếp của cùng một robot;
+  - với mỗi vùng, cạnh ra(robot đi trước) → vào(robot đi sau).
+  Đây là Action Dependency Graph [13] trên đường liên tục. Đồ thị có chu trình thì có deadlock. Phát hiện bằng sắp xếp tô-pô, và lấy ra một chu trình để sửa.
+- *Thứ tự mặc định.* Robot tới vùng trước (so `a_in` với `b_in`, vì mọi robot cùng vận tốc) thì đi trước. Ràng buộc điểm đầu, điểm đích như ở B1 được ưu tiên hơn. Nếu hai ràng buộc ngược nhau thì báo là không lập được kế hoạch.
+- *Thời gian.* Đi một lượt theo thứ tự tô-pô:
+  - sự kiện vào xảy ra khi robot tới nơi và mọi robot nó phải chờ đã ra khỏi vùng;
+  - sự kiện ra xảy ra ngay khi robot tới nơi.
+  Robot chỉ có hai trạng thái, đi v_max hoặc đứng yên (Q7). Từ đó có thời gian tới đích của từng robot, makespan, sum of costs và tổng thời gian chờ.
+- *Sửa deadlock, giai đoạn đầu của B2 (`--repair flip`).* Lấy một chu trình, thử đổi thứ tự ở từng vùng tự do trong chu trình (vùng không bị ràng buộc điểm đầu, điểm đích).
+  - Nếu có lần đổi làm hết chu trình: giữ lần đổi cho sum of costs thấp nhất.
+  - Nếu không: giữ một lần đổi ngẫu nhiên, không đảo lại lần vừa đổi, rồi lặp tiếp.
+  - Tối đa 200 lần lập lịch cho mỗi kịch bản.
+  Lập lại đường cho một robot trong chu trình (phần còn lại của B2) chưa làm.
+- *Kiểm tra độc lập.* Tính vị trí mọi robot từ kế hoạch có thời gian, mỗi 0,05 s, rồi lấy khoảng cách nhỏ nhất giữa hai robot. Phần này không dùng vùng. Va chạm khi khoảng cách dưới 2r = 0,5 m.
+
 ---
 
 ## 6. Câu hỏi nghiên cứu
@@ -600,6 +620,12 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 | I1: `soft_push_safe` (29/11), `soft_fallback` (30/11) | `SOF_brrt_simple_case3.h` (`softPush`), `multi_robot_node.cpp` (`plan`, vòng lập), `testcase.h` | Chi tiết ở mục 7.1 |
 | Chọn map khi chạy (29/11) | `--map-ids` trong `run_multi_experiments.py` | Để bỏ map_1 (map chỉnh tham số) khỏi lượt đánh giá |
 | Đo tốc độ máy (22/11) | `--canary` trong `run_multi_experiments.py`, `config/multi_canary.json` | 15 kịch bản cố định chạy trước và sau mỗi bản đồ |
+
+**Thêm cho giai đoạn 2:**
+
+| Thành phần | File | Ghi chú |
+|---|---|---|
+| Thứ tự qua vùng, đồ thị phụ thuộc, phát hiện và sửa deadlock, lập lịch, kiểm tra va chạm (06/12) | `coordinate_multi.py` (mới) | File Python mới, chỉ đọc JSON kết quả của giai đoạn 1, không đụng code gốc hay planner. Thiết kế ở mục 5.6 |
 
 ### 7.1. Danh sách sửa đổi so với code gốc (chi tiết)
 
@@ -878,8 +904,8 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 
 | # | Việc | Ước lượng | Trạng thái | Ghi chú |
 |---|---|---|---|---|
-| 2.1 | Thứ tự qua vùng, đồ thị phụ thuộc, phát hiện deadlock (B1) | 3–4 ngày | [ ] | Đầu vào là `zones` trong JSON kết quả |
-| 2.2 | Sửa deadlock (B2) | 2–3 ngày | [ ] | |
+| 2.1 | Thứ tự qua vùng, đồ thị phụ thuộc, phát hiện deadlock (B1) | 3–4 ngày | [x] 06/12 | `coordinate_multi.py`. Thử trên map_0: M3 deadlock 166/2776, M5 44/2783 |
+| 2.2 | Sửa deadlock (B2) | 2–3 ngày | [~] | Đổi thứ tự xong (06/12): sửa được 202/210. Còn lập lại đường cho 8 kịch bản N = 16 ở khe hẹp |
 | 2.3 | Thời gian chờ, vận tốc, mô phỏng, kiểm tra va chạm (B3) | 4–5 ngày | [ ] | |
 | 2.4 | Thí nghiệm RQ5 | 2 ngày | [ ] | |
 
@@ -915,6 +941,8 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 01/12/2026 | Không dùng `soft_time_limit`; map 2–4 chạy M3 và M5 + `soft_fallback`, cấu hình `c10_p2_r0.6`, giống map_0 | Trên map_1, `soft_time_limit` 1 s đưa độ dài vùng từ 0,60 về 0,97 và success M5 từ 462 xuống 430 | Claude |
 | 04/12/2026 | Giai đoạn 2: robot là đĩa đa hướng, mô phỏng 2D; vận tốc chỉ v_max hoặc dừng (không gia tốc); RQ5 chạy trên toàn bộ map 0–4 của M3 và M5. Phạm vi (hai giai đoạn, bỏ kịch bản sự cố) tạm chốt, chờ GVHD xác nhận (Q1) | Khớp với giai đoạn 1 và kế hoạch 3 tuần; giai đoạn 2 không chạy lại planner nên dùng hết dữ liệu được | Người dùng |
 | 04/12/2026 | Bỏ I2 (heuristic biết tường). Gộp nhánh `multi-path-planning` vào `main` sau khi xong giai đoạn 2 | I1 đã là đóng góp chính của giai đoạn 1; giữ lịch 3 tuần cho giai đoạn 2. Gộp một lần khi code đa robot đã đủ | Người dùng |
+| 06/12/2026 | Bắt đầu giai đoạn 2 trước buổi họp GVHD | 2.1–2.3 cần cho mọi phương án phạm vi; chỉ thí nghiệm RQ5 (2.4) mới chờ GVHD xác nhận | Người dùng |
+| 06/12/2026 | Giai đoạn 2 viết bằng Python (`coordinate_multi.py`), đọc đường và vùng đã lưu; `eps` = 0,2 m; v_max = 1 m/s (thời gian tính theo mét); thứ tự mặc định theo ai tới vùng trước; sửa deadlock bằng đổi thứ tự trong chu trình, tối đa 200 lần lập lịch | Không phải chạy lại planner; `eps` gấp đôi bước lấy mẫu vùng (0,1 m); v_max chỉ đổi đơn vị vì mọi robot cùng vận tốc; đổi thứ tự rẻ hơn lập lại đường, nên thử trước | Claude |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
@@ -933,6 +961,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 01/12/2026 | Thử `soft_time_limit` 1 s trên map_1 (869 lần chạy, 0 vi phạm); bắt đầu map 2–4 lúc 10:29 | Thời gian ×1,45 thay vì ×1,93, nhưng độ dài vùng 0,97, success M5 430 so với 462: không dùng | Chờ map 2–4; viết nháp chương R.3, R.4 |
 | 01–05/12/2026 | Map 2–4 xong (04:19 05/12), phân tích từng map và gộp; điền BAO_CAO_NHAP, cập nhật tài liệu họp | Gộp map 0, 2, 3, 4: success M3 10.494, M5 10.619 / 11.880; độ dài vùng ×0,525; thời gian ×1,93; 0 vi phạm. Máy chậm ×4 cả ngày 03/12 dù cắm sạc, khởi động lại thì hết; map_4 flappy_20 chạy lại vì máy hết pin giữa chừng | Họp GVHD, rồi giai đoạn 2 |
 | 05/12/2026 | Vẽ hình minh hoạ M3 và M5 cho buổi họp (`docs/figures/m3_vs_m5_*.png`, chọn bằng `pick_demo.py`) | Ba hình trên map_0 (blobs_20, flappy_10, rooms_10), là các trường hợp rõ nhất, không phải điển hình. Không sửa code | Họp GVHD, rồi giai đoạn 2 |
+| 06/12/2026 | Bắt đầu giai đoạn 2: viết `coordinate_multi.py` (2.1 và phần đổi thứ tự của 2.2), thử trên map_0 | Deadlock với thứ tự mặc định: M3 166/2776, M5 44/2783, gần hết ở N = 16. Đổi thứ tự sửa được 202/210. Kiểm tra độc lập 5.551 kế hoạch: không va chạm, khoảng cách nhỏ nhất 0,599 m | Lập lại đường cho 8 kịch bản còn lại (2.2); 2.3 |
 
 ---
 
