@@ -251,7 +251,7 @@ Số liệu 75 map sau khi sửa lỗi vùng (22/11), lấy từ [KET_QUA_MULTI_
 | Thời gian, vận tốc | Không có | Có | Quỹ đạo có gia tốc, động học phức tạp |
 | Môi trường | Bản đồ tĩnh, biết trước | Như giai đoạn 1 | Vật cản động, vật cản mới, lối đi bị đóng |
 | Robot tránh nhau | Chưa xử lý: chỉ tìm ra chỗ cần tránh | Thứ tự qua vùng giao nhau, dừng chờ | Lập kế hoạch không gian–thời gian, tránh phản ứng |
-| Sự cố khi chạy | Không xét | Không xét | Robot trễ, robot hỏng, lập lại đường |
+| Sự cố khi chạy | Không xét | Chỉ thử robot dừng trễ một lần, để kiểm kế hoạch còn an toàn không (06/12); không lập lại kế hoạch | Robot hỏng, vật cản mới, lập lại đường khi đang chạy |
 | Đầu ra | N đường và các vùng giao nhau | Kế hoạch chạy được | |
 | Kiểm tra | Đo hình học | Mô phỏng robot chạy | |
 
