@@ -223,13 +223,21 @@ Số liệu 75 map sau khi sửa lỗi vùng (22/11), lấy từ [KET_QUA_MULTI_
   - độ dài vùng ×0,525, vùng đối đầu ×0,72, đường +2,4%, số cặp xung đột không đổi;
   - thời gian lập ×1,9, chủ yếu ở các khe hẹp (×3,3–4,9);
   - lặp lại trên từng bản đồ: độ dài vùng 0,48–0,55 (KET_QUA, mục "Map 2–4").
+- **RQ5: giai đoạn 2 trên đường M3 và M5** (06/12, map 0, 2, 3, 4, 10.214 cặp kịch bản; KET_QUA, mục "RQ5"):
+  - mọi lần chạy đều ra kế hoạch, kiểm tra độc lập không thấy va chạm;
+  - deadlock M3 5,3%, M5 1,6%;
+  - M5 / M3: thời gian chờ ×0,19, makespan ×0,92 (×0,80 khi N = 16), sum of costs ×0,90;
+  - M5 lập lâu hơn 1,6 s nhưng makespan ngắn hơn 31 s (ở 1 m/s);
+  - khi robot bị trễ: chạy theo thứ tự không va chạm, chạy theo giờ cố định va chạm ở 23–24% số kịch bản.
+
+  Đường ít chồng chéo cho kế hoạch tốt hơn rõ, trừ khe một lối (flappy_10_gap2).
 
 ### 0.6. Tiếp theo
 
 1. ~~Thử `soft_time_limit` 1 s trên map_1~~ (01/12): thời gian ×1,45 thay vì ×1,93, nhưng độ dài vùng về 0,97, nên không dùng (KET_QUA, mục "`soft_time_limit` 1 s").
 2. ~~Chạy map 2–4~~ (01–05/12): kết quả lặp lại trên từng bản đồ (mục 0.5).
 3. Họp GVHD: trình bày I1 + fallback, I3.
-4. Giai đoạn 2 (thứ tự qua vùng). I2 đã bỏ (04/12). Bắt đầu 06/12: 2.1 xong, 2.2 xong phần đổi thứ tự (mục 9).
+4. Giai đoạn 2 (thứ tự qua vùng). I2 đã bỏ (04/12). Bắt đầu 06/12; 2.1–2.4 xong cùng ngày (mục 9, mục 0.5). Còn lại: GVHD xác nhận phạm vi; nếu GVHD muốn thì thêm mở rộng (thử độ nhạy theo mức trễ, thứ tự ưu tiên tốt hơn, robot vi sai).
 
 ---
 
@@ -579,8 +587,15 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
   - Nếu có lần đổi làm hết chu trình: giữ lần đổi cho sum of costs thấp nhất.
   - Nếu không: giữ một lần đổi ngẫu nhiên, không đảo lại lần vừa đổi, rồi lặp tiếp.
   - Tối đa 200 lần lập lịch cho mỗi kịch bản.
-  Lập lại đường cho một robot trong chu trình (phần còn lại của B2) chưa làm.
-- *Kiểm tra độc lập.* Tính vị trí mọi robot từ kế hoạch có thời gian, mỗi 0,05 s, rồi lấy khoảng cách nhỏ nhất giữa hai robot. Phần này không dùng vùng. Va chạm khi khoảng cách dưới 2r = 0,5 m.
+- *Sửa deadlock, tầng thứ hai (`--repair flip+priority`, mặc định, 06/12).* Nếu đổi thứ tự hết 200 lần mà vẫn còn chu trình, mọi vùng đi theo **một thứ tự ưu tiên chung** giữa các robot: robot ưu tiên cao hơn luôn đi trước. Ràng buộc điểm đầu, điểm đích vẫn giữ.
+  - Vì sao không còn deadlock khi không có ràng buộc điểm đầu, điểm đích: robot ưu tiên cao nhất không chờ ai nên tới đích. Robot kế tiếp chỉ chờ các robot ưu tiên cao hơn, mà các robot này đều tới đích, nên nó cũng tới đích. Cứ thế cho tới robot cuối cùng.
+  - Thử 10 thứ tự ưu tiên rồi giữ thứ tự có sum of costs thấp nhất: thứ tự lập đường, thứ tự ngược lại, đường dài nhất trước, đường ngắn nhất trước, và 6 thứ tự ngẫu nhiên.
+  - Tầng này **thay cho bước lập lại đường** ghi ở B2. Nó không phải chạy lại planner, và luôn có lời giải khi không có ràng buộc điểm đầu, điểm đích. Lập lại đường chỉ còn cần khi hai ràng buộc điểm đầu, điểm đích ngược nhau; trường hợp này chưa gặp.
+- *Kiểm tra độc lập.* Tính vị trí mọi robot từ kế hoạch có thời gian, mỗi 0,05 s, rồi lấy khoảng cách nhỏ nhất giữa hai robot. Phần này không dùng vùng. Va chạm khi khoảng cách dưới 2r = 0,5 m. Tính bằng NumPy trên cả lưới thời gian.
+- *Robot bị trễ (B3, `--delay-p`, `--delay-max`).* Mỗi robot, với xác suất 0,5, dừng một lần U(0, 20) s ở một điểm ngẫu nhiên trên đường mà kế hoạch không biết trước. Seed theo kịch bản. So ba cách chạy:
+  - **theo thứ tự**: robot chỉ vào vùng khi robot đi trước đã thực sự ra. Thời gian tính lại từ chuyển động thật, như ADG [13];
+  - **theo giờ cố định** (baseline): mỗi robot giữ lịch của mình; lần dừng đẩy phần còn lại trong lịch của nó lùi lại, nhưng nó không nhìn robot khác;
+  - **không phối hợp**: mọi robot xuất phát cùng lúc và không chờ. Cách này chỉ để thấy mức xung đột nếu bỏ giai đoạn 2.
 
 ---
 
@@ -626,6 +641,8 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 | Thành phần | File | Ghi chú |
 |---|---|---|
 | Thứ tự qua vùng, đồ thị phụ thuộc, phát hiện và sửa deadlock, lập lịch, kiểm tra va chạm (06/12) | `coordinate_multi.py` (mới) | File Python mới, chỉ đọc JSON kết quả của giai đoạn 1, không đụng code gốc hay planner. Thiết kế ở mục 5.6 |
+| Thứ tự ưu tiên chung, robot bị trễ, chạy theo giờ cố định, không phối hợp (06/12) | `coordinate_multi.py` (`repair_priority`, `draw_delays`, `shift_profile`, `min_separation`) | Mục 5.6 |
+| Bảng RQ5 (06/12) | `analyze_rq5.py` (mới) | Ghép cặp M3 và M5 theo kịch bản, CI bootstrap; ghi `docs/data/rq5` |
 
 ### 7.1. Danh sách sửa đổi so với code gốc (chi tiết)
 
@@ -905,9 +922,9 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | # | Việc | Ước lượng | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | 2.1 | Thứ tự qua vùng, đồ thị phụ thuộc, phát hiện deadlock (B1) | 3–4 ngày | [x] 06/12 | `coordinate_multi.py`. Thử trên map_0: M3 deadlock 166/2776, M5 44/2783 |
-| 2.2 | Sửa deadlock (B2) | 2–3 ngày | [~] | Đổi thứ tự xong (06/12): sửa được 202/210. Còn lập lại đường cho 8 kịch bản N = 16 ở khe hẹp |
-| 2.3 | Thời gian chờ, vận tốc, mô phỏng, kiểm tra va chạm (B3) | 4–5 ngày | [ ] | |
-| 2.4 | Thí nghiệm RQ5 | 2 ngày | [ ] | |
+| 2.2 | Sửa deadlock (B2) | 2–3 ngày | [x] 06/12 | Đổi thứ tự, rồi thứ tự ưu tiên chung, thay cho lập lại đường (mục 5.6). Map 0, 2, 3, 4: gỡ hết 725 kịch bản deadlock |
+| 2.3 | Thời gian chờ, vận tốc, mô phỏng, kiểm tra va chạm (B3) | 4–5 ngày | [x] 06/12 | Lập lịch, kiểm tra độc lập, robot bị trễ; baseline chạy theo giờ cố định và không phối hợp |
+| 2.4 | Thí nghiệm RQ5 | 2 ngày | [x] 06/12 | `analyze_rq5.py`, [data/rq5](data/rq5/tables.md). Chạy trước buổi họp; nếu GVHD đổi phạm vi thì chạy lại mất 2 phút |
 
 ### Báo cáo
 | # | Việc | Trạng thái |
@@ -943,6 +960,9 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 04/12/2026 | Bỏ I2 (heuristic biết tường). Gộp nhánh `multi-path-planning` vào `main` sau khi xong giai đoạn 2 | I1 đã là đóng góp chính của giai đoạn 1; giữ lịch 3 tuần cho giai đoạn 2. Gộp một lần khi code đa robot đã đủ | Người dùng |
 | 06/12/2026 | Bắt đầu giai đoạn 2 trước buổi họp GVHD | 2.1–2.3 cần cho mọi phương án phạm vi; chỉ thí nghiệm RQ5 (2.4) mới chờ GVHD xác nhận | Người dùng |
 | 06/12/2026 | Giai đoạn 2 viết bằng Python (`coordinate_multi.py`), đọc đường và vùng đã lưu; `eps` = 0,2 m; v_max = 1 m/s (thời gian tính theo mét); thứ tự mặc định theo ai tới vùng trước; sửa deadlock bằng đổi thứ tự trong chu trình, tối đa 200 lần lập lịch | Không phải chạy lại planner; `eps` gấp đôi bước lấy mẫu vùng (0,1 m); v_max chỉ đổi đơn vị vì mọi robot cùng vận tốc; đổi thứ tự rẻ hơn lập lại đường, nên thử trước | Claude |
+| 06/12/2026 | Tầng thứ hai của B2 là thứ tự ưu tiên chung giữa các robot, thay cho lập lại đường; mặc định `--repair flip+priority` | Không có ràng buộc điểm đầu, điểm đích thì chứng minh được là không deadlock, và không phải chạy lại planner (C++, ROS); ràng buộc đó chưa gặp lần nào | Claude |
+| 06/12/2026 | Mô hình trễ: mỗi robot dừng một lần với xác suất 0,5, lâu U(0, 20) s, ở điểm ngẫu nhiên. Baseline "theo giờ cố định": robot giữ lịch của mình, lần dừng đẩy phần sau của lịch lùi lại | Mức trễ chọn trước khi chạy, không chỉnh theo kết quả; 20 s cỡ 5% thời gian đi một đường (300–500 s). Chưa thử độ nhạy theo mức trễ | Claude |
+| 06/12/2026 | Chạy RQ5 trên map 0, 2, 3, 4 (không dùng map_1), trước buổi họp GVHD | Map_1 là map chỉnh tham số, giống RQ3. Thí nghiệm chỉ mất 2 phút, nên nếu GVHD đổi phạm vi thì chạy lại được | Claude |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
@@ -962,6 +982,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 01–05/12/2026 | Map 2–4 xong (04:19 05/12), phân tích từng map và gộp; điền BAO_CAO_NHAP, cập nhật tài liệu họp | Gộp map 0, 2, 3, 4: success M3 10.494, M5 10.619 / 11.880; độ dài vùng ×0,525; thời gian ×1,93; 0 vi phạm. Máy chậm ×4 cả ngày 03/12 dù cắm sạc, khởi động lại thì hết; map_4 flappy_20 chạy lại vì máy hết pin giữa chừng | Họp GVHD, rồi giai đoạn 2 |
 | 05/12/2026 | Vẽ hình minh hoạ M3 và M5 cho buổi họp (`docs/figures/m3_vs_m5_*.png`, chọn bằng `pick_demo.py`) | Ba hình trên map_0 (blobs_20, flappy_10, rooms_10), là các trường hợp rõ nhất, không phải điển hình. Không sửa code | Họp GVHD, rồi giai đoạn 2 |
 | 06/12/2026 | Bắt đầu giai đoạn 2: viết `coordinate_multi.py` (2.1 và phần đổi thứ tự của 2.2), thử trên map_0 | Deadlock với thứ tự mặc định: M3 166/2776, M5 44/2783, gần hết ở N = 16. Đổi thứ tự sửa được 202/210. Kiểm tra độc lập 5.551 kế hoạch: không va chạm, khoảng cách nhỏ nhất 0,599 m | Lập lại đường cho 8 kịch bản còn lại (2.2); 2.3 |
+| 06/12/2026 | Thêm thứ tự ưu tiên chung (B2), robot bị trễ và hai baseline (B3); chạy RQ5 trên map 0, 2, 3, 4; viết `analyze_rq5.py` | Xem mục 0.5, RQ5. 21.113/21.113 lần chạy ra kế hoạch, 0 va chạm; M5 / M3: thời gian chờ ×0,19, makespan ×0,92; theo giờ cố định va chạm 23–24% khi có trễ | Họp GVHD; viết chương giai đoạn 2 trong báo cáo |
 
 ---
 

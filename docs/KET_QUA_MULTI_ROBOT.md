@@ -433,3 +433,72 @@ Kiểm tra độc lập trên cả map 0, 2, 3, 4: 21.113 lần chạy, 0 vi ph�
 - Makespan so với lúc đi không chờ: M5 ×1,00–1,15, M3 ×1,02–1,35.
 
 Các số này chưa ghép cặp: M3 và M5 không thành công trên đúng cùng một tập kịch bản. Thí nghiệm RQ5 (2.4) sẽ so ghép cặp, có CI, trên map 0, 2, 3, 4, và có thêm baseline chạy theo giờ cố định.
+
+## RQ5: giai đoạn 2 trên đường của M3 và M5, map 0, 2, 3, 4 (06/12/2026)
+
+**Thiết lập.** Dùng `coordinate_multi.py` với cấu hình mặc định:
+- `eps` = 0,2 m, v_max = 1 m/s;
+- sửa deadlock bằng đổi thứ tự, không được thì dùng thứ tự ưu tiên chung (`flip+priority`);
+- kiểm tra độc lập mỗi 0,05 s;
+- robot bị trễ: mỗi robot dừng một lần với xác suất 0,5, lâu U(0, 20) s.
+
+Đầu vào là mọi lần chạy thành công của lượt RQ3 + fallback trên map 0, 2, 3, 4: M3 10.494, M5 10.619. Map_1 không dùng vì là map chỉnh tham số, giống RQ3. Chạy 10 tiến trình song song, mất 117 s. Bảng đầy đủ: [data/rq5](data/rq5/tables.md). Phân tích bằng `analyze_rq5.py`: ghép cặp theo kịch bản, tỉ số của tổng, CI 95% bootstrap.
+
+Thí nghiệm này chạy trước buổi họp GVHD. Nếu GVHD đổi phạm vi thì chạy lại mất khoảng 2 phút.
+
+**Lập kế hoạch.**
+- Mọi lần chạy đều ra kế hoạch: 21.113/21.113. Không gặp trường hợp ràng buộc điểm đầu, điểm đích ngược nhau.
+- Deadlock với thứ tự mặc định: M3 560 (5,3%), M5 165 (1,6%). Đổi thứ tự gỡ được 545 và 164. Thứ tự ưu tiên chung gỡ nốt 15 và 1 kịch bản còn lại.
+- Kiểm tra độc lập: không có va chạm. Khoảng cách nhỏ nhất giữa hai robot là 0,5986 m. Va chạm là dưới 0,5 m; vùng được tính với D = 0,6 m.
+
+**So M5 với M3** (10.214 cặp, tỉ số M5 / M3):
+
+| | Gộp | N = 2 | N = 4 | N = 8 | N = 16 |
+|---|---|---|---|---|---|
+| Deadlock M3 / M5 | 509 / 134 | 0 / 0 | 4 / 3 | 93 / 17 | 412 / 114 |
+| Tổng thời gian chờ | 0,193 [0,184; 0,202] | 0,375 | 0,259 | 0,196 | 0,189 |
+| Makespan | 0,920 [0,915; 0,924] | 0,999 | 0,988 | 0,929 | 0,798 |
+| Sum of costs | 0,896 [0,890; 0,902] | 1,000 | 0,991 | 0,947 | 0,836 |
+| Thời gian chờ / sum of costs, M3 → M5 | 15,3% → 3,3% | 0,8% → 0,3% | 3,0% → 0,8% | 9,2% → 1,9% | 23,1% → 5,2% |
+| Makespan / khi không chờ, M3 → M5 | 1,129 → 1,021 | 1,010 → 1,004 | 1,036 → 1,009 | 1,120 → 1,020 | 1,353 → 1,052 |
+
+- Kết quả giống nhau trên cả 4 bản đồ: thời gian chờ ×0,17–0,23, makespan ×0,91–0,93.
+- Theo môi trường, thời gian chờ ×0,13–0,36 ở 14/15 môi trường; makespan giảm mạnh nhất ở flappy (×0,77–0,82).
+- Ngoại lệ là flappy_10_gap2, môi trường chỉ có một khe một lối: thời gian chờ ×0,87 [0,75; 1,00], makespan ×0,99. Ở đây robot buộc đi chung khe, nên I1 không tách được (RQ3: độ dài vùng chỉ còn ×0,91 ở môi trường này).
+- Đường của M5 dài hơn 2,4%, nhưng sum of costs vẫn giảm 10%, vì thời gian chờ giảm nhiều hơn phần đường dài thêm.
+
+**Đổi thời gian lập lấy thời gian chạy.** Đây là số cho câu hỏi GVHD về thời gian lập ×1,9. Trung bình mỗi kịch bản, ở v_max = 1 m/s:
+
+| | Gộp | N = 2 | N = 4 | N = 8 | N = 16 |
+|---|---|---|---|---|---|
+| Thời gian lập của M3 | 1,75 s | 0,71 | 1,22 | 2,12 | 3,24 |
+| M5 lập lâu hơn | 1,62 s | 0,29 | 1,01 | 2,13 | 3,43 |
+| Makespan của M3 | 389 s | 312 | 350 | 403 | 511 |
+| M5 rút makespan | 31,3 s | 0,3 | 4,3 | 28,6 | 103,6 |
+
+- Khi N ≥ 8, phần lập lâu thêm nhỏ hơn phần makespan rút được 10–30 lần.
+- Khi N = 2, hai phần ngang nhau.
+- Số giây rút được tỉ lệ nghịch với v_max: ở 5 m/s, N = 8 vẫn rút được khoảng 5,7 s, so với 2,1 s lập lâu thêm.
+
+**Robot bị trễ** (số kịch bản có hai robot gần nhau dưới 0,5 m, trên 10.214 cặp):
+
+| Cách chạy | M3 | M5 |
+|---|---|---|
+| Theo kế hoạch, không trễ | 0 | 0 |
+| Theo thứ tự, có trễ | 0 | 0 |
+| Theo giờ cố định, có trễ | 2452 (24%) | 2336 (23%) |
+| Không phối hợp | 4182 (41%) | 3776 (37%) |
+
+- Chạy theo thứ tự không bao giờ va chạm, đúng như thiết kế: robot chỉ vào vùng khi robot trước đã ra, nên trễ chỉ làm chờ lâu hơn. Sum of costs khi có trễ, M5 / M3: 0,898.
+- Chạy theo giờ cố định thì va chạm ở khoảng một phần tư số kịch bản. Tỉ lệ tăng theo N: M3 có 46, 215, 680, 1511 kịch bản va chạm ở N = 2, 4, 8, 16. Với M5, cách này cũng gần như hỏng như M3.
+- Vậy phần thứ tự (ADG) mới giữ được an toàn; I1 làm cho kế hoạch nhanh hơn.
+
+**Kết luận RQ5.**
+- Đường ít chồng chéo hơn (M5) cho kế hoạch tốt hơn:
+  - ít deadlock hơn 3,8 lần;
+  - thời gian chờ còn 1/5;
+  - makespan −8%, ở N = 16 là −20%;
+  - sum of costs −10%.
+- Lợi ích tăng theo N. Nó lớn hơn nhiều phần thời gian lập tăng thêm, trừ khi N = 2.
+- Thực thi phải theo thứ tự; chạy theo giờ cố định không an toàn khi robot bị trễ.
+- Giả thuyết RQ5 ở mục 6 của HUONG_DAN ("thời gian chờ và makespan giảm, ít deadlock hơn") đúng.

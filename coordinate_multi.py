@@ -103,8 +103,20 @@ class Plan:
             out.append(((first, self.node[(first, EXIT, k)]), (second, self.node[(second, ENTER, k)]), k))
         return out
 
-    def schedule(self, orders):
-        """Earliest times of all events. Returns (times, None) or (None, cycle), cycle as a list of zone indices."""
+    def travel(self, r, s0, s1, delays):
+        """Time to go from arc s0 to arc s1 at v_max, plus robot r's stop if it lies in [s0, s1)."""
+        dt = (s1 - s0) / self.v
+        if delays is not None and delays[r] is not None:
+            sd, d = delays[r]
+            if s0 <= sd < s1:  # stops are drawn with arc < path length
+                dt += d
+        return dt
+
+    def schedule(self, orders, delays=None):
+        """Earliest times of all events, as an execution that follows the order (each robot enters a
+        zone only once the robot before it has left). delays: per robot None or (arc, seconds), a stop
+        the robot makes at that arc, unknown to the plan. Returns (times, None) or (None, cycle),
+        cycle as a list of zone indices."""
         n = len(self.events)
         preds = defaultdict(list)  # (r, i) -> [(r', i')]
         indeg = {}
@@ -126,7 +138,7 @@ class Plan:
             r, i = u
             s = self.events[r][i][0]
             prev_s, prev_t = (0.0, 0.0) if i == 0 else (self.events[r][i - 1][0], t[(r, i - 1)])
-            tt = prev_t + (s - prev_s) / self.v
+            tt = prev_t + self.travel(r, prev_s, s, delays)
             for p in preds[u]:
                 tt = max(tt, t[p])
             t[u] = tt
@@ -160,73 +172,71 @@ class Plan:
                 zones.append(self.events[b[0]][b[1]][2])
         return zones
 
-    def goal_times(self, t):
-        out = []
-        for r, evs in enumerate(self.events):
-            if evs:
-                out.append(t[(r, len(evs) - 1)] + (self.lengths[r] - evs[-1][0]) / self.v)
-            else:
-                out.append(self.lengths[r] / self.v)
-        return out
 
-    def waits(self, t):
-        """Per robot: list of (arc, t_arrive, t_leave) where it stands still."""
+    def profiles(self, t, delays=None):
+        """Motion of every robot as breakpoints (times, arcs), piecewise linear: v_max between
+        breakpoints that differ in arc, standing still between breakpoints of the same arc."""
         out = []
         for r, evs in enumerate(self.events):
-            w, prev_s, prev_t = [], 0.0, 0.0
-            for i, (s, kind, k) in enumerate(evs):
+            T, S = [0.0], [0.0]
+            prev_s, prev_t = 0.0, 0.0
+            stops = [(e[0], t[(r, i)]) for i, e in enumerate(evs)] + [(self.lengths[r], None)]
+            for s, leave in stops:
+                if delays is not None and delays[r] is not None:
+                    sd, d = delays[r]
+                    if prev_s <= sd < s:
+                        td = prev_t + (sd - prev_s) / self.v
+                        T += [td, td + d]
+                        S += [sd, sd]
+                        prev_s, prev_t = sd, td + d
                 arrive = prev_t + (s - prev_s) / self.v
-                if t[(r, i)] > arrive + 1e-9:
-                    w.append((s, arrive, t[(r, i)]))
-                prev_s, prev_t = s, t[(r, i)]
-            out.append(w)
+                T.append(arrive)
+                S.append(s)
+                if leave is not None and leave > arrive + 1e-9:
+                    T.append(leave)
+                    S.append(s)
+                prev_s, prev_t = s, (arrive if leave is None else max(leave, arrive))
+            out.append((np.array(T), np.array(S)))
         return out
 
 
-def position(path, arcs, s):
-    s = min(max(s, 0.0), arcs[-1])
-    i = int(np.searchsorted(arcs, s, side="right")) - 1
-    i = min(max(i, 0), len(arcs) - 2)
-    seg = arcs[i + 1] - arcs[i]
-    f = 0.0 if seg <= 0 else (s - arcs[i]) / seg
-    return path[i] + f * (path[i + 1] - path[i])
+def shift_profile(T, S, sd, d):
+    """Time-based execution: the robot follows its own timetable; a stop of d seconds at arc sd
+    pushes every later point of its timetable back by d. It does not look at the other robots."""
+    k = int(np.searchsorted(S, sd, side="left"))  # first breakpoint with arc >= sd
+    if k == 0:
+        td = T[0]
+    else:
+        ds = S[k] - S[k - 1]
+        td = T[k - 1] + (0.0 if ds <= 0 else (sd - S[k - 1]) / ds * (T[k] - T[k - 1]))
+    T2 = np.concatenate([T[:k], [td, td + d], T[k:] + d])
+    S2 = np.concatenate([S[:k], [sd, sd], S[k:]])
+    return T2, S2
 
 
-def simulate(plan, waits, goal, dt):
-    """Independent check (B3): positions of all robots every dt seconds from the timed plan, minimum
-    distance between any two robots. Uses only the paths and the waits, not the zones."""
-    n = len(plan.paths)
-    # arc length of robot r at time t: v_max except during its waits
-    def arc_at(r, tt):
-        s, clock = 0.0, 0.0
-        for (ws, a, b) in waits[r]:
-            if tt <= a:
-                return min(s + (tt - clock) * plan.v, plan.lengths[r])
-            s = ws
-            if tt <= b:
-                return s
-            clock = b
-        return min(s + (tt - clock) * plan.v, plan.lengths[r])
-
-    T = max(goal) if goal else 0.0
-    best = math.inf
-    who = None
-    steps = int(math.ceil(T / dt)) + 1
-    for k in range(steps + 1):
-        tt = min(k * dt, T)
-        pos = np.array([position(plan.paths[r][0], plan.paths[r][1], arc_at(r, tt)) for r in range(n)])
-        d = np.linalg.norm(pos[:, None, :] - pos[None, :, :], axis=2)
-        np.fill_diagonal(d, np.inf)
-        m = d.min()
-        if m < best:
-            best = m
-            i, j = np.unravel_index(np.argmin(d), d.shape)
-            who = (int(i), int(j), round(tt, 3))
+def min_separation(plan, profiles, dt):
+    """Independent check (B3): positions of all robots every dt seconds, smallest distance between
+    two robots and when. Uses only the paths and the motions, not the zones. A robot stays at its
+    goal after arriving."""
+    end = max(T[-1] for T, _ in profiles)
+    grid = np.arange(0.0, end + dt, dt)
+    P = []
+    for r, (T, S) in enumerate(profiles):
+        s = np.interp(grid, T, S)
+        path, arcs = plan.paths[r]
+        P.append(np.stack([np.interp(s, arcs, path[:, 0]), np.interp(s, arcs, path[:, 1])], axis=1))
+    P = np.array(P)
+    best, who = math.inf, None
+    for i in range(len(P) - 1):
+        d = np.linalg.norm(P[i + 1:] - P[i], axis=2)
+        j, k = np.unravel_index(np.argmin(d), d.shape)
+        if d[j, k] < best:
+            best, who = float(d[j, k]), (i, int(i + 1 + j), round(float(grid[k]), 2))
     return best, who
 
 
-def sum_of_goal_times(plan, t):
-    return sum(plan.goal_times(t))
+def goal_times(profiles):
+    return [float(T[-1]) for T, _ in profiles]
 
 
 def repair_flip(plan, orders, max_tries, rng):
@@ -234,7 +244,7 @@ def repair_flip(plan, orders, max_tries, rng):
     Each round tries every free zone of the current cycle; if one swap removes every cycle, the
     one with the lowest sum of goal times is kept. Otherwise a random swap among them is kept
     (never undoing the previous one) and the search goes on from the next cycle.
-    Returns (orders, times, tries) or (orders, None, tries) when the budget runs out."""
+    Returns (orders, times, tries); times is None when the budget runs out."""
     free = [forced_order(z) is None for z in plan.zones]
     orders = list(orders)
     tries, last = 0, None
@@ -251,7 +261,7 @@ def repair_flip(plan, orders, max_tries, rng):
             trial[k] = z["b"] if trial[k] == z["a"] else z["a"]
             tt, cyc = plan.schedule(trial)
             if cyc is None:
-                cost = sum_of_goal_times(plan, tt)
+                cost = sum(goal_times(plan.profiles(tt)))
                 if best is None or cost < best[0]:
                     best = (cost, trial, tt)
             if tries >= max_tries:
@@ -266,31 +276,99 @@ def repair_flip(plan, orders, max_tries, rng):
     return orders, t, tries
 
 
-def coordinate(run, eps, v_max, dt, check, repair="flip", max_tries=200, seed=0):
-    plan = Plan(run, eps, v_max)
+def priority_orders(plan, rank):
+    """Every free zone goes to the robot with the better rank (lower number); endpoint rules stay."""
+    out = []
+    for z in plan.zones:
+        f = forced_order(z)
+        if f is None or f == "conflict":
+            f = z["a"] if rank[z["a"]] < rank[z["b"]] else z["b"]
+        out.append(f)
+    return out
+
+
+def repair_priority(plan, rng, n_random=6):
+    """B2, second stage: one priority order of the robots for all zones. Without endpoint rules
+    this never deadlocks: the robot with the best rank never waits, so it reaches its goal; then
+    the next one only waits for robots that do, and so on. Tries a few priority orders (planning
+    order, its reverse, longest path first, shortest first, and random ones), keeps the cheapest.
+    Returns (orders, times) or (None, None)."""
+    n = len(plan.paths)
+    L = plan.lengths
+    ranks = [list(range(n)), list(range(n))[::-1],
+             list(np.argsort(np.argsort([-x for x in L]))), list(np.argsort(np.argsort(L)))]
+    ranks += [list(rng.permutation(n)) for _ in range(n_random)]
+    best = (None, None, math.inf)
+    for rank in ranks:
+        orders = priority_orders(plan, rank)
+        t, cyc = plan.schedule(orders)
+        if cyc is None:
+            cost = sum(goal_times(plan.profiles(t)))
+            if cost < best[2]:
+                best = (orders, t, cost)
+    return best[0], best[1]
+
+
+def draw_delays(plan, rng, p, dmax):
+    """Each robot, with probability p, stops once for U(0, dmax) s at a uniform point of its path."""
+    out = []
+    for L in plan.lengths:
+        if rng.random() < p and L > 0:
+            out.append((float(rng.uniform(0.0, L)), float(rng.uniform(0.0, dmax))))
+        else:
+            out.append(None)
+    return out
+
+
+def coordinate(run, a):
+    """Phase 2 on one run. a: the parsed command line options."""
+    plan = Plan(run, a.eps, a.v_max)
     orders, bad = default_orders(plan.zones)
     t, cycle = plan.schedule(orders)
     out = {"scenario": run["scenario"], "trial": run["trial"], "method": run["method"], "kind": run["kind"],
            "N": run["N"], "n_zones": len(plan.zones), "endpoint_conflicts": bad,
            "deadlock": cycle is not None, "cycle_zones": len(cycle) if cycle else 0,
-           "repair_tries": 0, "flipped": 0}
-    if cycle is not None and repair == "flip" and bad == 0:
-        rng = np.random.default_rng(seed + 7919 * run["scenario"])
-        new, t, tries = repair_flip(plan, orders, max_tries, rng)
+           "repair": "", "repair_tries": 0, "flipped": 0}
+    rng = np.random.default_rng(a.seed + 7919 * run["scenario"] + 104729 * run["trial"])
+    if cycle is not None and bad == 0 and a.repair != "none":
+        new, t2, tries = repair_flip(plan, orders, a.max_tries, rng)
         out["repair_tries"] = tries
-        if t is not None:
-            out["flipped"] = sum(a != b for a, b in zip(orders, new))
-            orders, cycle = new, None
+        if t2 is not None:
+            out["repair"] = "flip"
+        elif a.repair == "flip+priority":
+            new, t2 = repair_priority(plan, rng)
+            if t2 is not None:
+                out["repair"] = "priority"
+        if t2 is not None:
+            out["flipped"] = sum(x != y for x, y in zip(orders, new))
+            orders, t, cycle = new, t2, None
     out["planned"] = cycle is None and bad == 0
-    free = [r["length"] / v_max for r in run["robots"]] if run["robots"] else []
-    if out["planned"]:
-        goal = plan.goal_times(t)
-        w = plan.waits(t)
-        out.update(makespan=max(goal), sum_of_costs=sum(goal), total_wait=sum(b - a for ws in w for (_, a, b) in ws),
-                   n_waits=sum(len(ws) for ws in w), makespan_free=max(free), sum_free=sum(free))
-        if check:
-            m, who = simulate(plan, w, goal, dt)
-            out.update(min_sep=m, min_sep_at=who)
+    free = [L / a.v_max for L in plan.lengths]
+    out.update(makespan_free=max(free), sum_free=sum(free))
+    if not out["planned"]:
+        return out
+    prof = plan.profiles(t)
+    goal = goal_times(prof)
+    out.update(makespan=max(goal), sum_of_costs=sum(goal), total_wait=sum(goal) - sum(free))
+    if a.check:
+        m, who = min_separation(plan, prof, a.dt)
+        out.update(min_sep=m, min_sep_at=who)
+        # no coordination: everybody leaves at once and never waits
+        none = [(np.array([0.0, L / a.v_max]), np.array([0.0, L])) for L in plan.lengths]
+        out["min_sep_uncoordinated"] = min_separation(plan, none, a.dt)[0]
+    if a.delay_p > 0:
+        delays = draw_delays(plan, rng, a.delay_p, a.delay_max)
+        out["delayed_robots"] = sum(d is not None for d in delays)
+        out["delay_total"] = sum(d[1] for d in delays if d is not None)
+        # order-based: the same orders, times follow from the actual motion
+        td, _ = plan.schedule(orders, delays)
+        pd = plan.profiles(td, delays)
+        g = goal_times(pd)
+        out.update(order_makespan=max(g), order_sum=sum(g), order_min_sep=min_separation(plan, pd, a.dt)[0])
+        # time-based: each robot keeps its own timetable, shifted by its own stop
+        pt = [shift_profile(T, S, *d) if d is not None else (T, S) for (T, S), d in zip(prof, delays)]
+        g = goal_times(pt)
+        out.update(time_makespan=max(g), time_sum=sum(g), time_min_sep=min_separation(plan, pt, a.dt)[0])
     return out
 
 
@@ -302,8 +380,12 @@ def main():
     p.add_argument("--v-max", type=float, default=1.0)
     p.add_argument("--dt", type=float, default=0.05, help="time step of the independent check, s")
     p.add_argument("--check", action="store_true", help="run the independent simulation check")
-    p.add_argument("--repair", choices=["none", "flip"], default="flip", help="B2: how to break a deadlock")
-    p.add_argument("--max-tries", type=int, default=200, help="B2: schedules tried per run at most")
+    p.add_argument("--repair", choices=["none", "flip", "flip+priority"], default="flip+priority",
+                   help="B2: how to break a deadlock")
+    p.add_argument("--max-tries", type=int, default=200, help="B2: schedules tried per run at most (flip)")
+    p.add_argument("--delay-p", type=float, default=0.0, help="B3: chance that a robot stops once (0: no delays)")
+    p.add_argument("--delay-max", type=float, default=20.0, help="B3: longest stop, s")
+    p.add_argument("--seed", type=int, default=1)
     p.add_argument("--out", help="JSON lines output")
     a = p.parse_args()
     methods = set(a.methods.split(","))
@@ -313,7 +395,7 @@ def main():
         for run in data["runs"]:
             if run["method"] not in methods or not run["success"]:
                 continue
-            res = coordinate(run, a.eps, a.v_max, a.dt, a.check, a.repair, a.max_tries)
+            res = coordinate(run, a)
             res["map"] = data.get("map", os.path.basename(f))
             line = json.dumps(res)
             if fo:

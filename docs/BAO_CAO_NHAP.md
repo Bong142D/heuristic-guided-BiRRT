@@ -88,7 +88,7 @@ Kiểm thử: mode `aware` với mọi tham số I1 bằng 0 cho đường giố
 | RQ3 | Cho planner biết đường của robot khác (I1) có giảm chồng chéo không? | M5 / M3 |
 | RQ4 | Chồng chéo tăng thế nào theo N và độ rộng khe? Tách hẳn đường mất bao nhiêu? | M4 / M3 |
 
-RQ5 (đường ít chồng chéo có cho kế hoạch phối hợp tốt hơn không) thuộc giai đoạn 2.
+RQ5 (đường ít chồng chéo có cho kế hoạch phối hợp tốt hơn không) thuộc giai đoạn 2. Kết quả (06/12) nằm ở KET_QUA_MULTI_ROBOT.md, mục "RQ5"; chương giai đoạn 2 chưa viết.
 
 ### 4.2. Thiết lập
 
@@ -207,4 +207,4 @@ Theo môi trường (gộp bốn bản đồ): độ dài vùng còn 0,39–0,62
 - 1 lần chạy mỗi kịch bản; biến thiên đến từ 200 kịch bản mỗi bản đồ, không phải từ seed.
 - I3 và I1 được đánh giá trên một phần bản đồ (I3: map_0; I1: map_0, 2, 3, 4; map_1 dùng để chọn tham số), không phải đủ 75.
 - Lưới 0,5 m buộc dùng robot nhỏ và bỏ ba môi trường 40%; kết quả không so trực tiếp được với single robot (robot dạng điểm).
-- Giai đoạn 1 chưa có thời gian: chưa đo được vùng ngắn hơn có thực sự giảm thời gian chờ không (RQ5, giai đoạn 2).
+- Giai đoạn 1 chưa có thời gian, nên trong chương này chưa đo được vùng ngắn hơn có thực sự giảm thời gian chờ không. Giai đoạn 2 đã đo (06/12): thời gian chờ ×0,19, makespan ×0,92 (KET_QUA, mục "RQ5").
