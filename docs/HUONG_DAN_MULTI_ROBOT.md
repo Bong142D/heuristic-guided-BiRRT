@@ -241,7 +241,7 @@ Số liệu 75 map sau khi sửa lỗi vùng (22/11), lấy từ [KET_QUA_MULTI_
 1. ~~Thử `soft_time_limit` 1 s trên map_1~~ (01/12): thời gian ×1,45 thay vì ×1,93, nhưng độ dài vùng về 0,97, nên không dùng (KET_QUA, mục "`soft_time_limit` 1 s").
 2. ~~Chạy map 2–4~~ (01–05/12): kết quả lặp lại trên từng bản đồ (mục 0.5).
 3. Họp GVHD: trình bày I1 + fallback, I3.
-4. Giai đoạn 2 (thứ tự qua vùng). I2 đã bỏ (04/12). Bắt đầu 06/12; 2.1–2.4 xong cùng ngày (mục 9, mục 0.5). Mở rộng "thứ tự tốt hơn" (2.5) xong 07/12. Còn lại: viết chương giai đoạn 2, thử độ nhạy theo mức trễ, GVHD xác nhận phạm vi; robot vi sai, Gazebo, sự cố chỉ làm nếu GVHD yêu cầu.
+4. Giai đoạn 2 (thứ tự qua vùng). I2 đã bỏ (04/12). Bắt đầu 06/12; 2.1–2.4 xong cùng ngày (mục 9, mục 0.5). Mở rộng "thứ tự tốt hơn" (2.5) xong 07/12. Chương giai đoạn 2 trong bản nháp và thử độ nhạy theo mức trễ xong 07/12. Còn lại: GVHD xác nhận phạm vi; robot vi sai, Gazebo, sự cố chỉ làm nếu GVHD yêu cầu.
 
 ---
 
@@ -1021,14 +1021,15 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 2.3 | Thời gian chờ, vận tốc, mô phỏng, kiểm tra va chạm (B3) | 4–5 ngày | [x] 06/12 | Lập lịch, kiểm tra độc lập, robot bị trễ; baseline chạy theo giờ cố định và không phối hợp |
 | 2.4 | Thí nghiệm RQ5 | 2 ngày | [x] 06/12 | `analyze_rq5.py`, [data/rq5](data/rq5/tables.md). Chạy trước buổi họp; nếu GVHD đổi phạm vi thì chạy lại mất 2 phút |
 | 2.5 | Thứ tự tốt hơn: tìm kiếm cục bộ (mở rộng) | 2–3 ngày | [x] 07/12 | `--improve local`, [data/rq5_ls](data/rq5_ls/tables.md). KET_QUA, mục "Thứ tự qua vùng tốt hơn" |
+| 2.6 | Độ nhạy theo mức trễ | 1 giờ | [x] 07/12 | Thêm 3 mức trễ, không sửa code: [p05_d5](data/rq5_delay_p05_d5/tables.md), [p05_d60](data/rq5_delay_p05_d60/tables.md), [p10_d20](data/rq5_delay_p10_d20/tables.md). KET_QUA, mục "Độ nhạy theo mức trễ" |
 
 ### Báo cáo
 | # | Việc | Trạng thái |
 |---|---|---|
 | R.1 | Chương tổng quan: mục 1–4 | [ ] |
 | R.2 | Chương reproduce single robot | [ ] |
-| R.3 | Chương phương pháp: mục 5, 7 | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md) (01/12) |
-| R.4 | Chương thí nghiệm | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md); đã có map 2–4 (05/12) |
+| R.3 | Chương phương pháp: mục 5, 7 | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md) (01/12); giai đoạn 2 là chương 5 của bản nháp (07/12) |
+| R.4 | Chương thí nghiệm | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md); đã có map 2–4 (05/12); giai đoạn 2 là chương 6 của bản nháp (07/12) |
 
 ### Nhật ký quyết định
 | Ngày | Quyết định | Căn cứ | Người |
@@ -1061,6 +1062,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 06/12/2026 | Chạy RQ5 trên map 0, 2, 3, 4 (không dùng map_1), trước buổi họp GVHD | Map_1 là map chỉnh tham số, giống RQ3. Thí nghiệm chỉ mất 2 phút, nên nếu GVHD đổi phạm vi thì chạy lại được | Claude |
 | 07/12/2026 | Thêm tìm kiếm cục bộ trên thứ tự qua vùng (`--improve local`, mặc định tắt): chi phí sum of costs, tối đa 300 lần lập lịch | Người dùng chọn hướng mở rộng này (07/12). Sum of costs tính thời gian chờ của mọi robot; 300 lần giữ thời gian chạy khoảng 20 phút. Mặc định tắt để kết quả RQ5 đã có không đổi | Người dùng chọn hướng; Claude chọn tham số |
 | 07/12/2026 | Chưa làm kịch bản sự cố. Phép thử robot bị trễ là phần độ bền của đồ án; robot hỏng giữa đường (phải lập lại đường khi đang chạy, khoảng 1 tuần) chỉ làm nếu GVHD yêu cầu | Đề xuất của Claude khi người dùng hỏi có nên làm sự cố không; chờ người dùng hoặc GVHD chốt | Claude đề xuất |
+| 07/12/2026 | Độ nhạy theo mức trễ: thêm ba mức (p = 0,5 với d_max = 5 s và 60 s; p = 1 với d_max = 20 s) quanh mức chính p = 0,5, d_max = 20 s. Chỉ đổi cờ `--delay-p`, `--delay-max`, không sửa code | Một mức trễ chưa đủ để nói chạy theo thứ tự an toàn khi trễ lớn. Ba mức này phủ trễ nhỏ, trễ rất lớn và mọi robot đều trễ | Claude chọn mức |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
@@ -1083,6 +1085,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 06/12/2026 | Thêm thứ tự ưu tiên chung (B2), robot bị trễ và hai baseline (B3); chạy RQ5 trên map 0, 2, 3, 4; viết `analyze_rq5.py` | Xem mục 0.5, RQ5. 21.113/21.113 lần chạy ra kế hoạch, 0 va chạm; M5 / M3: thời gian chờ ×0,19, makespan ×0,92; theo giờ cố định va chạm 23–24% khi có trễ | Họp GVHD; viết chương giai đoạn 2 trong báo cáo |
 | 06/12/2026 | Vẽ hai hình động (`animate_multi_plan.py`), viết `rviz_multi_plan.py` và hướng dẫn xem trên RViz: cách đánh số kịch bản, một kịch bản đại diện cho mỗi môi trường × loại | 75 kịch bản đại diện đều phát được cho cả M3 và M5 | |
 | 07/12/2026 | Tìm kiếm cục bộ trên thứ tự (`--improve local`), chạy trên map 0, 2, 3, 4; thử giới hạn 1000 lần trên map_0 | So với thứ tự ban đầu: thời gian chờ ×0,72 (M3), ×0,66 (M5); sum of costs ×0,958 / ×0,989. M5 / M3 sau tìm kiếm: makespan ×0,94. 0 va chạm | Viết chương giai đoạn 2; thử độ nhạy theo mức trễ |
+| 07/12/2026 | Độ nhạy theo mức trễ (3 mức thêm). Viết chương 5–6 (giai đoạn 2) trong BAO_CAO_NHAP | Chạy theo thứ tự: 0 va chạm ở mọi mức. Chạy theo giờ cố định: va chạm 19–33% số lần chạy, tăng theo mức trễ. M5 / M3 sum of costs có trễ: ×0,896–0,907 | Họp GVHD; sau đó gộp vào main |
 
 ---
 

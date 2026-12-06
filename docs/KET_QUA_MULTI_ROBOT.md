@@ -554,3 +554,20 @@ Khoảng cách giữa M5 và M3 hẹp lại so với lúc chưa tìm kiếm (mak
 - Tìm kiếm cục bộ giảm thời gian chờ khoảng 30% cho cả hai phương pháp. Sum of costs giảm 4% với M3, 1% với M5. Lợi nhất khi nhiều robot và ở khe hẹp.
 - Đổi thứ tự không thay được việc lập đường tốt. M3 sau tìm kiếm vẫn kém M5 chưa tìm kiếm: makespan của M3 chỉ giảm ×0,973, trong khi M5 so với M3 là ×0,920.
 - Hai cải tiến cộng được với nhau: M5 + tìm kiếm là tốt nhất.
+
+## Độ nhạy theo mức trễ (07/12)
+
+Chạy lại `coordinate_multi.py` trên map 0, 2, 3, 4 với ba mức trễ thêm, chỉ đổi `--delay-p` và `--delay-max`; code không đổi. Mức chính (p = 0,5, d_max = 20 s) là kết quả RQ5 ở trên. Số va chạm tính trên mọi lần chạy có kế hoạch (M3 10.494, M5 10.619), nên khác chút với bảng RQ5 (tính trên 10.214 cặp).
+
+| Mức trễ | Chạy theo thứ tự: va chạm | Chạy theo giờ cố định: va chạm M3 / M5 | Sum of costs tăng thêm / tổng thời gian dừng, M3 / M5 | Makespan có trễ / không trễ | M5 / M3 sum of costs có trễ | Bảng |
+|---|---|---|---|---|---|---|
+| p = 0,5, d_max = 5 s | 0 | 2103 (20,0%) / 2046 (19,3%) | 1,23 / 1,12 | ×1,004 | 0,896 [0,890; 0,902] | [p05_d5](data/rq5_delay_p05_d5/tables.md) |
+| p = 0,5, d_max = 20 s | 0 | 2579 (24,6%) / 2489 (23,4%) | 1,37 / 1,34 | ×1,018 | 0,898 | [rq5](data/rq5/tables.md) |
+| p = 0,5, d_max = 60 s | 0 | 3175 (30,3%) / 2684 (25,3%) | 1,64 / 1,71 | ×1,07 / ×1,08 | 0,907 [0,901; 0,913] | [p05_d60](data/rq5_delay_p05_d60/tables.md) |
+| p = 1, d_max = 20 s | 0 | 3440 (32,8%) / 3313 (31,2%) | 1,34 / 1,27 | ×1,035 | 0,898 | [p10_d20](data/rq5_delay_p10_d20/tables.md) |
+
+**Kết luận.**
+- Chạy theo thứ tự không va chạm ở mọi mức; khoảng cách nhỏ nhất vẫn 0,5986 m.
+- Chạy theo giờ cố định không an toàn kể cả khi trễ nhỏ: trễ tối đa 5 s đã gây va chạm ở 1/5 số lần chạy.
+- Trễ lan sang robot khác nhưng có chừng: mỗi giây một robot dừng làm tổng thời gian tăng 1,1–1,7 s.
+- Lợi thế của M5 gần như không đổi theo mức trễ (sum of costs ×0,90–0,91).

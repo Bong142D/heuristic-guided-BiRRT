@@ -1,6 +1,6 @@
-# Bản nháp báo cáo: chương Phương pháp và chương Thí nghiệm (giai đoạn 1)
+# Bản nháp báo cáo: chương Phương pháp và chương Thí nghiệm (giai đoạn 1 và 2)
 
-Bản nháp cho R.3 và R.4 (bảng "Báo cáo", mục 9 của [HUONG_DAN_MULTI_ROBOT.md](HUONG_DAN_MULTI_ROBOT.md)). Viết theo văn báo cáo; số liệu lấy từ [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Số liệu map 2–4 đã điền ngày 05/12/2026; chỗ còn đánh dấu **[CHỜ]** điền sau khi họp GVHD. Đánh số hình, bảng, tài liệu theo HUONG_DAN, mục 11; sẽ đánh lại khi ghép báo cáo.
+Bản nháp cho R.3 và R.4 (bảng "Báo cáo", mục 9 của [HUONG_DAN_MULTI_ROBOT.md](HUONG_DAN_MULTI_ROBOT.md)). Viết theo văn báo cáo; số liệu lấy từ [KET_QUA_MULTI_ROBOT.md](KET_QUA_MULTI_ROBOT.md). Số liệu map 2–4 đã điền ngày 05/12/2026. Chương 5 và 6 (giai đoạn 2) viết ngày 07/12/2026. Chỗ còn đánh dấu **[CHỜ]** điền sau khi họp GVHD. Đánh số hình, bảng, tài liệu theo HUONG_DAN, mục 11; sẽ đánh lại khi ghép báo cáo.
 
 ---
 
@@ -88,7 +88,7 @@ Kiểm thử: mode `aware` với mọi tham số I1 bằng 0 cho đường giố
 | RQ3 | Cho planner biết đường của robot khác (I1) có giảm chồng chéo không? | M5 / M3 |
 | RQ4 | Chồng chéo tăng thế nào theo N và độ rộng khe? Tách hẳn đường mất bao nhiêu? | M4 / M3 |
 
-RQ5 (đường ít chồng chéo có cho kế hoạch phối hợp tốt hơn không) thuộc giai đoạn 2. Kết quả (06/12) nằm ở KET_QUA_MULTI_ROBOT.md, mục "RQ5"; chương giai đoạn 2 chưa viết.
+RQ5 (đường ít chồng chéo có cho kế hoạch phối hợp tốt hơn không) thuộc giai đoạn 2, trình bày ở chương 6.
 
 ### 4.2. Thiết lập
 
@@ -207,4 +207,252 @@ Theo môi trường (gộp bốn bản đồ): độ dài vùng còn 0,39–0,62
 - 1 lần chạy mỗi kịch bản; biến thiên đến từ 200 kịch bản mỗi bản đồ, không phải từ seed.
 - I3 và I1 được đánh giá trên một phần bản đồ (I3: map_0; I1: map_0, 2, 3, 4; map_1 dùng để chọn tham số), không phải đủ 75.
 - Lưới 0,5 m buộc dùng robot nhỏ và bỏ ba môi trường 40%; kết quả không so trực tiếp được với single robot (robot dạng điểm).
-- Giai đoạn 1 chưa có thời gian, nên trong chương này chưa đo được vùng ngắn hơn có thực sự giảm thời gian chờ không. Giai đoạn 2 đã đo (06/12): thời gian chờ ×0,19, makespan ×0,92 (KET_QUA, mục "RQ5").
+- Giai đoạn 1 chưa có thời gian, nên trong chương này chưa đo được vùng ngắn hơn có thực sự giảm thời gian chờ không. Giai đoạn 2 đã đo được: thời gian chờ ×0,19, makespan ×0,92 (chương 6).
+
+---
+
+## Chương 5. Giai đoạn 2: phối hợp
+
+### 5.1. Phát biểu bài toán
+
+Đầu vào là kết quả của giai đoạn 1: N đường gấp khúc `P_i` và tập vùng giao nhau, mỗi vùng ghi khoảng độ dài cung `[vào, ra]` trên hai đường. Giai đoạn 2 cần một **kế hoạch chạy**: cho mỗi robot, nó đi dọc đường của mình lúc nào và dừng chờ ở đâu, sao cho tâm hai robot luôn cách nhau ít nhất 2r. Đường không được đổi.
+
+Giả định:
+- robot là đĩa đi được mọi hướng;
+- robot chỉ có hai trạng thái, đi với v_max hoặc đứng yên; không mô hình gia tốc;
+- lập kế hoạch tập trung, như giai đoạn 1.
+
+Mọi robot cùng v_max, nên v_max chỉ đổi đơn vị thời gian; các số dưới đây dùng v_max = 1 m/s.
+
+Tiêu chí đánh giá:
+- tỉ lệ ra được kế hoạch;
+- số kịch bản gặp deadlock với thứ tự mặc định;
+- sum of costs: tổng thời gian tới đích của mọi robot;
+- makespan: thời gian tới khi robot cuối cùng tới đích;
+- tổng thời gian chờ.
+
+Sum of costs và makespan thường không tối ưu được cùng lúc [4].
+
+### 5.2. Mô hình: vùng, sự kiện và đồ thị phụ thuộc
+
+**Điều kiện an toàn.** Theo định nghĩa ở A2, ngoài các vùng của cặp (a, b), hai đường luôn cách nhau ít nhất D. Vì vậy chỉ cần một điều kiện: **a và b không cùng lúc nằm trong một vùng của chúng**. Khi điều kiện này đúng, hai robot luôn cách nhau ít nhất D = 2r + m, với mọi cách chạy.
+
+Mỗi khoảng `[vào, ra]` được nới thêm `eps` = 0,2 m về hai phía. Phần nới này bù cho việc đầu vùng chỉ được lấy mẫu với bước 0,1 m.
+
+**Thứ tự.** Mỗi vùng được gán một robot đi trước. Robot đi sau dừng ở đầu khoảng của mình cho tới khi robot đi trước đã ra khỏi khoảng của nó.
+
+**Sự kiện và đồ thị.** Mỗi robot có các sự kiện *vào(z)* tại `vào − eps` và *ra(z)* tại `ra + eps`, sắp theo vị trí dọc đường. Đồ thị phụ thuộc có nút là các sự kiện, và hai loại cạnh:
+- cạnh nối các sự kiện liên tiếp của cùng một robot;
+- với mỗi vùng z, cạnh từ *ra(z)* của robot đi trước tới *vào(z)* của robot đi sau.
+
+Đây là ý của Action Dependency Graph [13], dùng trên đường liên tục thay vì trên lưới, giống khung vùng tới hạn của Pecora và cộng sự [12].
+
+**Deadlock** là khi đồ thị có chu trình: mỗi robot trong chu trình đang chờ một robot khác cũng trong chu trình. Deadlock được phát hiện bằng sắp xếp tô-pô, và từ các nút còn lại lấy ra một chu trình để sửa.
+
+**Lập lịch.** Khi đồ thị không có chu trình, thời gian sớm nhất của mọi sự kiện tính được bằng một lượt theo thứ tự tô-pô:
+- sự kiện *vào* xảy ra khi robot đã tới nơi **và** mọi robot nó phải chờ đã ra khỏi vùng;
+- sự kiện *ra* xảy ra ngay khi robot tới nơi.
+
+Kết quả là chuyển động của mỗi robot: các đoạn đi với v_max, xen giữa là các lần đứng chờ.
+
+### 5.3. Thứ tự mặc định và ràng buộc điểm đầu, điểm đích
+
+**Mặc định:** robot tới vùng trước thì đi trước. Vì mọi robot cùng vận tốc, chỉ cần so vị trí `vào` trên hai đường; nếu bằng nhau thì robot có chỉ số nhỏ hơn đi trước.
+
+**Ràng buộc bắt buộc:**
+- robot có điểm đầu trong vùng đang ở trong vùng lúc t = 0, nên phải đi trước;
+- robot có điểm đích trong vùng sẽ đứng đó mãi, nên phải đi sau cùng.
+
+Nếu hai ràng buộc ngược nhau thì không có kế hoạch nào với các đường này. Nhờ giữ chỗ ở A1, trường hợp này không xảy ra trong thí nghiệm.
+
+### 5.4. Sửa deadlock
+
+**Tầng 1: đổi thứ tự.** Lấy một chu trình, thử đổi thứ tự ở từng vùng tự do trong chu trình (vùng không bị ràng buộc điểm đầu, điểm đích).
+- Nếu có lần đổi làm hết mọi chu trình: giữ lần đổi cho sum of costs thấp nhất.
+- Nếu không: giữ một lần đổi ngẫu nhiên, không đảo lại lần vừa đổi, rồi lặp lại với chu trình mới.
+- Tối đa 200 lần lập lịch.
+
+**Tầng 2: một thứ tự ưu tiên chung.** Nếu tầng 1 hết lượt thử, mọi vùng đi theo một thứ tự ưu tiên giữa các robot: robot ưu tiên cao hơn luôn đi trước. Ràng buộc điểm đầu, điểm đích vẫn giữ.
+
+*Khi không có ràng buộc điểm đầu, điểm đích, tầng 2 luôn cho kế hoạch không deadlock.* Lý do:
+- robot ưu tiên cao nhất không phải chờ ai, nên tới đích;
+- robot ưu tiên thứ k chỉ chờ các robot ưu tiên cao hơn. Theo quy nạp, các robot đó đều tới đích và rời mọi vùng, nên robot thứ k cũng tới đích.
+
+Tầng 2 thử 10 thứ tự ưu tiên rồi giữ thứ tự cho sum of costs thấp nhất: thứ tự lập đường, thứ tự ngược lại, đường dài nhất trước, đường ngắn nhất trước, và 6 thứ tự ngẫu nhiên.
+
+Thiết kế ban đầu định lập lại đường cho một robot trong chu trình. Tầng 2 thay được việc đó mà không phải gọi lại planner. Lập lại đường chỉ còn cần khi ràng buộc điểm đầu, điểm đích ngược nhau, và trường hợp này chưa gặp.
+
+### 5.5. Thứ tự tốt hơn bằng tìm kiếm cục bộ
+
+Luật "ai tới trước đi trước" quyết định từng vùng riêng lẻ. Tìm kiếm cục bộ xét cả kế hoạch: leo đồi trên thứ tự, bắt đầu từ thứ tự sau bước sửa deadlock.
+
+**Phép đổi.** Chỉ thử ở chỗ có robot thực sự phải chờ, vì đổi thứ tự ở vùng không ai chờ thì không giảm được gì:
+- đổi thứ tự ở một vùng mà robot đi sau đã phải chờ;
+- với hai robot của vùng đó, cho robot đã phải chờ đi trước ở mọi vùng chung của hai robot.
+
+**Mỗi vòng** thử mọi phép đổi, giữ phép làm giảm sum of costs nhiều nhất mà không tạo chu trình. Dừng khi không phép nào giảm được, hoặc khi đã lập lịch 300 lần.
+
+Đây là leo đồi, không phải tối ưu toàn cục; chọn thứ tự tối ưu là bài toán khó tổ hợp. Kế hoạch sau tìm kiếm vẫn không có chu trình, nên mọi tính chất an toàn ở mục 5.6 vẫn giữ.
+
+### 5.6. Thực thi và robot bị trễ
+
+Kế hoạch được ghi dưới dạng **thứ tự**, không phải giờ cố định. Khi chạy, robot chỉ vào một vùng khi robot đi trước đã thực sự ra khỏi vùng đó. Nếu một robot chậm hơn dự tính, các robot phụ thuộc vào nó chờ lâu hơn nhưng không va chạm. Đây là lý do chính để dùng đồ thị phụ thuộc thay vì lịch theo giờ [13][16].
+
+Để kiểm điều này, mỗi robot, với xác suất p, dừng một lần lâu U(0, d_max) giây ở một điểm ngẫu nhiên trên đường, mà kế hoạch không biết trước. Ba cách chạy được so trên cùng các lần dừng:
+- **theo thứ tự:** như trên; thời gian tính lại từ chuyển động thật;
+- **theo giờ cố định** (baseline): mỗi robot giữ lịch đã lập của mình; lần dừng đẩy phần còn lại trong lịch của nó lùi lại, nhưng nó không nhìn robot khác;
+- **không phối hợp:** mọi robot xuất phát cùng lúc và không chờ. Cách này chỉ để thấy mức xung đột nếu bỏ giai đoạn 2.
+
+### 5.7. Kiểm tra độc lập và cài đặt
+
+**Kiểm tra độc lập.** Từ chuyển động đã tính, vị trí mọi robot được lấy mẫu mỗi 0,05 s, rồi đo khoảng cách nhỏ nhất giữa hai robot. Phần kiểm tra chỉ dùng đường và chuyển động, không dùng vùng. Va chạm là khi khoảng cách dưới 2r = 0,5 m.
+
+**Cài đặt.** Giai đoạn 2 là các file Python mới, chỉ đọc JSON kết quả của giai đoạn 1; không sửa code gốc, không chạy lại planner:
+- `coordinate_multi.py`: thứ tự, đồ thị, sửa deadlock, tìm kiếm cục bộ, lập lịch, robot bị trễ, kiểm tra;
+- `analyze_rq5.py`: bảng ghép cặp;
+- `animate_multi_plan.py` và `rviz_multi_plan.py`: vẽ hình động và phát lại kế hoạch trên RViz.
+
+---
+
+## Chương 6. Thí nghiệm giai đoạn 2
+
+### 6.1. Câu hỏi
+
+- **RQ5.** Đường ít chồng chéo hơn (M5) có cho kế hoạch phối hợp tốt hơn không? So M5 với M3.
+- **Câu hỏi phụ:**
+  - thực thi theo thứ tự có an toàn khi robot bị trễ không, so với theo giờ cố định?
+  - tìm kiếm cục bộ trên thứ tự cải thiện kế hoạch bao nhiêu?
+
+### 6.2. Thiết lập
+
+**Đầu vào.** Mọi lần chạy thành công của M3 và M5 + fallback ở mục 4.5, trên map 0, 2, 3, 4: M3 10.494, M5 10.619, tổng 21.113. Map_1 không dùng, vì là map chỉnh tham số.
+
+**Tham số.** `eps` = 0,2 m; v_max = 1 m/s; sửa deadlock 200 + 10 lần thử; kiểm tra mỗi 0,05 s. Mức trễ chính là p = 0,5, d_max = 20 s; con số này cỡ 5% thời gian đi một đường (300–500 s). Mọi tham số được đặt trước khi chạy.
+
+**Cách so.** Ghép cặp như chương 4: 10.214 kịch bản mà cả hai phương pháp đều có đường, tỉ số tổng M5 / M3, CI 95% bootstrap theo kịch bản.
+
+**Thời gian chạy.** 2 phút cho cả 21.113 lần chạy với 10 tiến trình. Có tìm kiếm cục bộ thì 21 phút.
+
+### 6.3. Lập kế hoạch và an toàn
+
+- **Mọi lần chạy đều ra kế hoạch:** 21.113/21.113.
+- **Deadlock với thứ tự mặc định:** M3 560 (5,3%), M5 165 (1,6%).
+  - Tầng 1 (đổi thứ tự) gỡ được 545 và 164 kịch bản, thường sau khoảng 3 lần lập lịch.
+  - Tầng 2 (thứ tự ưu tiên chung) gỡ nốt 15 và 1 kịch bản còn lại, đều có N = 16 ở narrow_20 và các khe hẹp của flappy.
+- **Không có ràng buộc điểm đầu, điểm đích nào ngược nhau.**
+- **Kiểm tra độc lập: không có va chạm.** Khoảng cách nhỏ nhất giữa hai robot là 0,5986 m. Con số này thấp hơn D một chút vì sai số lấy mẫu vùng (khoảng 2 mm), nhưng vẫn cao hơn xa ngưỡng va chạm 0,5 m.
+
+### 6.4. RQ5: M5 so với M3
+
+**Bảng 6.1.** Tỉ số M5 / M3 trên 10.214 cặp kịch bản; thứ tự mặc định cộng bước sửa deadlock.
+
+| | Gộp | N = 2 | N = 4 | N = 8 | N = 16 |
+|---|---|---|---|---|---|
+| Deadlock M3 / M5 | 509 / 134 | 0 / 0 | 4 / 3 | 93 / 17 | 412 / 114 |
+| Tổng thời gian chờ | 0,193 [0,184; 0,202] | 0,375 | 0,259 | 0,196 | 0,189 |
+| Makespan | 0,920 [0,915; 0,924] | 0,999 | 0,988 | 0,929 | 0,798 |
+| Sum of costs | 0,896 [0,890; 0,902] | 1,000 | 0,991 | 0,947 | 0,836 |
+| Thời gian chờ / sum of costs, M3 → M5 | 15,3% → 3,3% | 0,8% → 0,3% | 3,0% → 0,8% | 9,2% → 1,9% | 23,1% → 5,2% |
+| Makespan / khi không chờ, M3 → M5 | 1,129 → 1,021 | 1,010 → 1,004 | 1,036 → 1,009 | 1,120 → 1,020 | 1,353 → 1,052 |
+
+Theo bản đồ, kết quả lặp lại: thời gian chờ ×0,17–0,23, makespan ×0,91–0,93.
+
+Theo môi trường:
+- thời gian chờ ×0,13–0,36 ở 14/15 môi trường;
+- makespan giảm mạnh nhất ở flappy (×0,77–0,82);
+- ngoại lệ là flappy_10_gap2, môi trường chỉ có một khe một lối: thời gian chờ ×0,87 [0,75; 1,00], makespan ×0,99. Ở đây robot buộc đi chung khe; RQ3 cũng cho độ dài vùng chỉ còn ×0,91 ở môi trường này.
+
+Đường của M5 dài hơn 2,4%, nhưng sum of costs vẫn giảm 10%, vì thời gian chờ giảm nhiều hơn phần đường dài thêm.
+
+**Trả lời RQ5.** Đường ít chồng chéo hơn cho kế hoạch tốt hơn rõ:
+- ít deadlock hơn 3,8 lần;
+- thời gian chờ còn 1/5;
+- makespan −8% (−20% khi N = 16);
+- sum of costs −10%.
+
+Lợi ích tăng theo số robot, và chỉ mất đi ở khe một lối. Giả thuyết RQ5 đúng.
+
+[Hình: `docs/figures/sim_m3_vs_m5_flappy_10_gap4_142.gif`, vài khung hình M3 và M5 cùng đồng hồ. Đây là kịch bản chênh nhiều nhất, không phải kịch bản điển hình.]
+
+### 6.5. Đổi thời gian lập lấy thời gian chạy
+
+I1 + fallback làm thời gian lập ×1,9 (mục 4.5). Bảng 6.2 đặt phần tăng đó cạnh phần makespan rút được.
+
+**Bảng 6.2.** Trung bình mỗi kịch bản, v_max = 1 m/s.
+
+| | Gộp | N = 2 | N = 4 | N = 8 | N = 16 |
+|---|---|---|---|---|---|
+| Thời gian lập của M3 (s) | 1,75 | 0,71 | 1,22 | 2,12 | 3,24 |
+| M5 lập lâu hơn (s) | 1,62 | 0,29 | 1,01 | 2,13 | 3,43 |
+| Makespan của M3 (s) | 389 | 312 | 350 | 403 | 511 |
+| M5 rút makespan (s) | 31,3 | 0,3 | 4,3 | 28,6 | 103,6 |
+
+- Khi N ≥ 8, phần makespan rút được lớn hơn phần lập lâu thêm 10–30 lần.
+- Khi N = 2, hai phần ngang nhau.
+- Số giây rút được tỉ lệ nghịch với v_max. Ở 5 m/s, N = 8 vẫn rút được khoảng 5,7 s, so với 2,1 s lập lâu thêm.
+
+### 6.6. Robot bị trễ
+
+**Bảng 6.3.** Số kịch bản có hai robot gần nhau dưới 0,5 m (trên 10.214 cặp kịch bản; p = 0,5, d_max = 20 s).
+
+| Cách chạy | M3 | M5 |
+|---|---|---|
+| Theo kế hoạch, không trễ | 0 | 0 |
+| Theo thứ tự, có trễ | 0 | 0 |
+| Theo giờ cố định, có trễ | 2452 (24%) | 2336 (23%) |
+| Không phối hợp | 4182 (41%) | 3776 (37%) |
+
+- **Chạy theo thứ tự không bao giờ va chạm**, đúng như thiết kế.
+- **Chạy theo giờ cố định va chạm ở khoảng một phần tư số kịch bản**, tăng theo N: M3 có 46, 215, 680, 1511 kịch bản va chạm ở N = 2, 4, 8, 16.
+- M5 không làm cách chạy theo giờ cố định an toàn hơn đáng kể: phần an toàn đến từ thứ tự, còn I1 làm kế hoạch nhanh hơn.
+- Khi có trễ, sum of costs M5 / M3 vẫn là 0,898.
+
+**Độ nhạy theo mức trễ.** Thêm ba mức trễ, trên mọi lần chạy có kế hoạch (M3 10.494, M5 10.619):
+
+**Bảng 6.4.** Kết quả theo mức trễ.
+
+| Mức trễ | Va chạm khi chạy theo thứ tự | Va chạm khi chạy theo giờ cố định, M3 / M5 | Thời gian tăng thêm / tổng thời gian dừng, M3 / M5 | Makespan có trễ / không trễ | Sum of costs có trễ, M5 / M3 |
+|---|---|---|---|---|---|
+| p = 0,5, d_max = 5 s | 0 | 20,0% / 19,3% | 1,23 / 1,12 | ×1,004 | 0,896 |
+| p = 0,5, d_max = 20 s (mức chính) | 0 | 24,6% / 23,4% | 1,37 / 1,34 | ×1,018 | 0,898 |
+| p = 0,5, d_max = 60 s | 0 | 30,3% / 25,3% | 1,64 / 1,71 | ×1,07–1,08 | 0,907 |
+| p = 1, d_max = 20 s | 0 | 32,8% / 31,2% | 1,34 / 1,27 | ×1,035 | 0,898 |
+
+Cột "thời gian tăng thêm / tổng thời gian dừng" so phần sum of costs tăng thêm khi chạy theo thứ tự với tổng thời gian các robot tự dừng. Giá trị trên 1 nghĩa là trễ của một robot lan sang các robot phải chờ nó.
+
+Đọc bảng:
+- Ở mọi mức trễ, chạy theo thứ tự không va chạm. Khoảng cách nhỏ nhất vẫn là 0,5986 m.
+- Chạy theo giờ cố định va chạm ở 19–33% số lần chạy, tăng theo mức trễ. Ngay cả trễ nhỏ (tối đa 5 s) cũng đủ gây va chạm ở 1/5 số lần chạy.
+- Trễ lan sang robot khác nhưng không bùng nổ: mỗi giây dừng làm tổng thời gian tăng 1,1–1,7 giây.
+- Lợi thế của M5 gần như không đổi theo mức trễ (sum of costs ×0,90–0,91).
+- Khi trễ lớn (60 s), M5 va chạm theo giờ cố định ít hơn M3 rõ hơn (25,3% so với 30,3%), vì có ít vùng chung để va vào. Dù vậy, chạy theo giờ cố định vẫn không an toàn với cả hai phương pháp.
+
+[Hình: `docs/figures/sim_delays_m3_flappy_10_gap4_142.gif`, cùng các lần dừng, chạy theo thứ tự và theo giờ cố định; có một va chạm ở khe dưới.]
+
+### 6.7. Thứ tự bằng tìm kiếm cục bộ
+
+**Bảng 6.5.** Kế hoạch sau tìm kiếm cục bộ so với thứ tự ban đầu (map 0, 2, 3, 4; tối đa 300 lần lập lịch).
+
+| Sau / trước | M3 | M5 |
+|---|---|---|
+| Tổng thời gian chờ | 0,723 [0,715; 0,731] | 0,659 [0,647; 0,670] |
+| Sum of costs | 0,958 [0,956; 0,959] | 0,989 [0,988; 0,989] |
+| Makespan | 0,973 [0,971; 0,974] | 0,994 [0,993; 0,994] |
+| Sum of costs khi N = 2 / 4 / 8 / 16 | 0,998 / 0,990 / 0,963 / 0,942 | 0,999 / 0,997 / 0,992 / 0,983 |
+
+- Với M3, tìm kiếm lợi nhất ở flappy (sum of costs ×0,92–0,94) và ít nhất ở rooms và blobs (×0,97–0,98).
+- **Giới hạn 300 lần chưa đủ khi N = 16.** Ở N = 16, 1045 lần chạy M3 chạm giới hạn. Chạy lại map_0 với 1000 lần, sum of costs của M3 ở N = 16 giảm thêm từ ×0,937 xuống ×0,908; với N ≤ 8 thì kết quả gần như không đổi.
+- Sau khi cả hai cùng được tìm kiếm, M5 / M3: thời gian chờ 0,176, makespan 0,940 (0,832 khi N = 16), sum of costs 0,925. Khoảng cách giữa hai phương pháp hẹp lại, nhưng M5 vẫn tốt hơn rõ.
+- **Lập đường tốt quan trọng hơn đổi thứ tự.** M3 sau tìm kiếm vẫn kém M5 chưa tìm kiếm: tìm kiếm rút makespan của M3 còn ×0,973, trong khi M5 so với M3 là ×0,920.
+- Hai cải tiến cộng được với nhau: M5 cộng tìm kiếm là tốt nhất.
+
+### 6.8. Thảo luận và giới hạn
+
+- **Vùng ngắn hơn chuyển thành thời gian chờ ít hơn.** Giai đoạn 1 không giảm được số cặp robot có xung đột (RQ3), nhưng giai đoạn 2 cho thấy điều đó không quan trọng bằng: điều quyết định thời gian chờ là robot đi chung bao lâu, không phải có gặp nhau hay không.
+- **Đồ thị phụ thuộc là phần giữ an toàn**, kể cả khi robot chạy lệch kế hoạch. Phần lập đường (I1) và thứ tự (tìm kiếm cục bộ) chỉ quyết định kế hoạch nhanh hay chậm.
+- **Giới hạn của mô hình:**
+  - robot đi mọi hướng, không có gia tốc. Robot vi sai phải quay tại chỗ ở góc và tăng giảm tốc, nên makespan sẽ lớn hơn; chưa kiểm được tỉ số M5 / M3 còn giữ không;
+  - đường cố định từ giai đoạn 1; giai đoạn 2 không đổi đường;
+  - trễ chỉ là một lần dừng mỗi robot; chưa xét robot hỏng hẳn hay vật cản mới (ngoài phạm vi);
+  - tìm kiếm cục bộ là leo đồi với giới hạn lần thử; khi N = 16 còn chưa hội tụ.
+- **Bước kiểm tra 0,05 s là đủ.** Với v_max = 1 m/s, khoảng cách giữa hai robot thay đổi tối đa 2 m/s. Giữa hai lần lấy mẫu, khoảng cách thật chỉ có thể thấp hơn giá trị đo ở hai đầu tối đa 0,05 m. Khoảng cách đo nhỏ nhất là 0,5986 m, nên khoảng cách thật nhỏ nhất ít nhất 0,55 m, vẫn trên ngưỡng va chạm 0,5 m.
