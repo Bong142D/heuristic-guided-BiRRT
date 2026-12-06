@@ -643,6 +643,19 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 | Thứ tự qua vùng, đồ thị phụ thuộc, phát hiện và sửa deadlock, lập lịch, kiểm tra va chạm (06/12) | `coordinate_multi.py` (mới) | File Python mới, chỉ đọc JSON kết quả của giai đoạn 1, không đụng code gốc hay planner. Thiết kế ở mục 5.6 |
 | Thứ tự ưu tiên chung, robot bị trễ, chạy theo giờ cố định, không phối hợp (06/12) | `coordinate_multi.py` (`repair_priority`, `draw_delays`, `shift_profile`, `min_separation`) | Mục 5.6 |
 | Bảng RQ5 (06/12) | `analyze_rq5.py` (mới) | Ghép cặp M3 và M5 theo kịch bản, CI bootstrap; ghi `docs/data/rq5` |
+| Hình động kế hoạch (06/12) | `animate_multi_plan.py` (mới) | GIF hai khung cùng đồng hồ: M3 và M5, hoặc `--delays` (chạy theo thứ tự và theo giờ cố định, đánh dấu va chạm). Dùng đúng các bước và số ngẫu nhiên của `coordinate_multi.py` |
+| Phát lại trên RViz (06/12) | `rviz_multi_plan.py` (mới), `rviz/multi_plan.rviz` (mới) | Robot đúng kích thước thật, có quầng 4 m để nhìn từ xa; các phương án đặt cạnh nhau theo x. Cách chạy dưới bảng này |
+
+**Xem mô phỏng trên RViz** (Ubuntu-20.04; cửa sổ hiện trên Windows nhờ WSLg):
+```
+source /opt/ros/noetic/setup.bash
+export DISABLE_ROS1_EOL_WARNINGS=1      # tắt hộp thoại "ROS 1 hết hạn" che mất RViz
+roscore &
+cd /mnt/c/Users/Bong/heuristic-guided-BiRRT
+python3 rviz_multi_plan.py ~/rrt_results/multi/i1_rq3_fb/results/flappy_10_gap4/map_0_result.json --scenario 142 --speed 10 --loop &
+rviz -d rviz/multi_plan.rviz
+```
+Thêm `--delays` để xem chạy theo thứ tự và theo giờ cố định khi robot bị trễ. Vòng tròn đỏ là chỗ hai robot gần nhau dưới 0,5 m. Lăn chuột để phóng to, thấy được robot thật.
 
 ### 7.1. Danh sách sửa đổi so với code gốc (chi tiết)
 

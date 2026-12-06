@@ -1,0 +1,49 @@
+Panels:
+  - Class: rviz/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz/Map
+      Name: Map
+      Enabled: true
+      Topic: /multi_plan/map
+      Color Scheme: map
+      Alpha: 0.8
+      Draw Behind: true
+    - Class: rviz/MarkerArray
+      Name: Paths and zones
+      Enabled: true
+      Marker Topic: /multi_plan/static
+      Queue Size: 100
+    - Class: rviz/MarkerArray
+      Name: Robots
+      Enabled: true
+      Marker Topic: /multi_plan/robots
+      Queue Size: 100
+  Enabled: true
+  Global Options:
+    Background Color: 255; 255; 255
+    Fixed Frame: map
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz/Interact
+    - Class: rviz/MoveCamera
+  Value: true
+  Views:
+    Current:
+      Class: rviz/TopDownOrtho
+      Name: Current View
+      X: 110
+      Y: 5
+      Angle: 0
+      Scale: 1.95
+      Target Frame: <Fixed Frame>
+Window Geometry:
+  Displays:
+    collapsed: true
+  Height: 740
+  Width: 1240
+  X: 10
+  Y: 10

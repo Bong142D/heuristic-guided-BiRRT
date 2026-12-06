@@ -502,3 +502,9 @@ Thí nghiệm này chạy trước buổi họp GVHD. Nếu GVHD đổi phạm v
 - Lợi ích tăng theo N. Nó lớn hơn nhiều phần thời gian lập tăng thêm, trừ khi N = 2.
 - Thực thi phải theo thứ tự; chạy theo giờ cố định không an toàn khi robot bị trễ.
 - Giả thuyết RQ5 ở mục 6 của HUONG_DAN ("thời gian chờ và makespan giảm, ít deadlock hơn") đúng.
+
+**Hình động (06/12).** Cùng một kịch bản: flappy_10_gap4/map_0, kịch bản 142, kiểu crossing, 8 robot. Đây là kịch bản có makespan chênh nhiều nhất giữa hai phương pháp, không phải kịch bản điển hình.
+- [sim_m3_vs_m5_flappy_10_gap4_142.gif](figures/sim_m3_vs_m5_flappy_10_gap4_142.gif): M3 và M5 chạy cùng đồng hồ. Với M3, các robot đi chung một hành lang và xếp hàng ở các khe: chờ tổng 1194 s, makespan 819 s. Với M5, các robot tách nhiều lối: chờ tổng 5 s, makespan 444 s.
+- [sim_delays_m3_flappy_10_gap4_142.gif](figures/sim_delays_m3_flappy_10_gap4_142.gif): cùng các đường M3, 4 robot bị dừng 12–19 s. Chạy theo thứ tự thì không va chạm. Chạy theo giờ cố định thì hai robot va chạm ở khe dưới.
+
+Hai hình vẽ bằng `animate_multi_plan.py`. Xem trên RViz bằng `rviz_multi_plan.py`, cách chạy ở HUONG_DAN mục 7.
