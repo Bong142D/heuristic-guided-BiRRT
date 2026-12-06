@@ -508,3 +508,49 @@ Thí nghiệm này chạy trước buổi họp GVHD. Nếu GVHD đổi phạm v
 - [sim_delays_m3_flappy_10_gap4_142.gif](figures/sim_delays_m3_flappy_10_gap4_142.gif): cùng các đường M3, 4 robot bị dừng 12–19 s. Chạy theo thứ tự thì không va chạm. Chạy theo giờ cố định thì hai robot va chạm ở khe dưới.
 
 Hai hình vẽ bằng `animate_multi_plan.py`. Xem trên RViz bằng `rviz_multi_plan.py`, cách chạy ở HUONG_DAN mục 7.
+
+## Thứ tự qua vùng tốt hơn: tìm kiếm cục bộ (07/12/2026)
+
+**Thiết lập.** Như mục RQ5, thêm `--improve local`:
+- leo đồi trên thứ tự, chỉ thử đổi ở những vùng có robot phải chờ;
+- chi phí là sum of costs;
+- tối đa 300 lần lập lịch cho mỗi lần chạy.
+
+Thiết kế ở HUONG_DAN, mục 5.6. Chạy trên map 0, 2, 3, 4, 21.113 lần chạy, 10 tiến trình, mất 21 phút; không có tìm kiếm thì mất 2 phút. Bảng: [data/rq5_ls](data/rq5_ls/tables.md). Tham số được đặt trước. Lần thử đầu trên flappy_10_gap4/map_0 chỉ để đo tốc độ, không chỉnh gì theo kết quả.
+
+**Kế hoạch sau tìm kiếm so với thứ tự ban đầu** (thứ tự ban đầu là "ai tới trước đi trước" cộng bước sửa deadlock):
+
+| Sau / trước | M3 | M5 |
+|---|---|---|
+| Tổng thời gian chờ | 0,723 [0,715; 0,731] | 0,659 [0,647; 0,670] |
+| Sum of costs | 0,958 [0,956; 0,959] | 0,989 [0,988; 0,989] |
+| Makespan | 0,973 [0,971; 0,974] | 0,994 [0,993; 0,994] |
+| Sum of costs khi N = 2 / 4 / 8 / 16 | 0,998 / 0,990 / 0,963 / 0,942 | 0,999 / 0,997 / 0,992 / 0,983 |
+| Số lần chạy có đổi thứ tự | 3992 / 10.214 | 2944 / 10.214 |
+| Chạm giới hạn 300 lần | 1148 (1045 ở N = 16) | 665 |
+
+- Theo môi trường, sum of costs của M3 giảm nhiều nhất ở flappy (×0,92–0,94) và narrow_10 (×0,95), ít nhất ở rooms và blobs (×0,97–0,98). M5 giảm ít hơn ở mọi môi trường (×0,95–1,00), vì đường M5 vốn đã ít phải chờ.
+- Kiểm tra độc lập: không có va chạm, khoảng cách nhỏ nhất 0,5988 m. Khi có trễ, chạy theo thứ tự vẫn không va chạm.
+
+**Giới hạn 300 lần.** Chạy lại map_0 với giới hạn 1000 lần, sum of costs sau / trước:
+
+| | N = 8 | N = 16 | Tất cả N |
+|---|---|---|---|
+| M3, 300 lần | 0,961 | 0,937 | 0,953 |
+| M3, 1000 lần | 0,960 | 0,908 | 0,937 |
+| M5, 300 lần | 0,988 | 0,982 | 0,987 |
+| M5, 1000 lần | 0,988 | 0,975 | 0,983 |
+
+Với 1000 lần vẫn còn 180 (M3) và 91 (M5) lần chạy chạm giới hạn, đều ở N = 16. Vậy khi N = 16, tìm kiếm còn lợi nữa nếu cho chạy lâu hơn; với N ≤ 8 thì 300 lần là đủ. Số chính vẫn dùng 300 lần như đã đặt trước.
+
+**RQ5 sau tìm kiếm cục bộ** (cả hai phương pháp đều được tìm kiếm, M5 / M3):
+- thời gian chờ 0,176 [0,166; 0,185];
+- makespan 0,940 [0,935; 0,944], ở N = 16 là 0,832;
+- sum of costs 0,925 [0,920; 0,931].
+
+Khoảng cách giữa M5 và M3 hẹp lại so với lúc chưa tìm kiếm (makespan 0,920, sum 0,896), nhưng M5 vẫn tốt hơn rõ.
+
+**Kết luận.**
+- Tìm kiếm cục bộ giảm thời gian chờ khoảng 30% cho cả hai phương pháp. Sum of costs giảm 4% với M3, 1% với M5. Lợi nhất khi nhiều robot và ở khe hẹp.
+- Đổi thứ tự không thay được việc lập đường tốt. M3 sau tìm kiếm vẫn kém M5 chưa tìm kiếm: makespan của M3 chỉ giảm ×0,973, trong khi M5 so với M3 là ×0,920.
+- Hai cải tiến cộng được với nhau: M5 + tìm kiếm là tốt nhất.

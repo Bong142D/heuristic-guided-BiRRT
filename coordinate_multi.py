@@ -309,6 +309,78 @@ def repair_priority(plan, rng, n_random=6):
     return best[0], best[1]
 
 
+def plan_cost(plan, t, objective):
+    """Sum of goal times (objective 'sum') or makespan ('makespan') of a schedule without delays."""
+    g = []
+    for r, evs in enumerate(plan.events):
+        if evs:
+            g.append(t[(r, len(evs) - 1)] + (plan.lengths[r] - evs[-1][0]) / plan.v)
+        else:
+            g.append(plan.lengths[r] / plan.v)
+    return max(g) if objective == "makespan" else sum(g)
+
+
+def zone_waits(plan, orders, t):
+    """Per zone: how long the robot going second stood at the zone edge in schedule t."""
+    out = []
+    for k, z in enumerate(plan.zones):
+        second = z["b"] if orders[k] == z["a"] else z["a"]
+        i = plan.node[(second, ENTER, k)]
+        s = plan.events[second][i][0]
+        prev_s, prev_t = (0.0, 0.0) if i == 0 else (plan.events[second][i - 1][0], t[(second, i - 1)])
+        out.append(t[(second, i)] - (prev_t + (s - prev_s) / plan.v))
+    return out
+
+
+def improve_local(plan, orders, t, objective="sum", max_evals=300):
+    """Better order through the zones by local search (hill climbing), starting from a deadlock-free
+    order. Moves, tried only where somebody actually waits (elsewhere a swap cannot help):
+      - swap the order at one zone whose second robot waited;
+      - for the two robots of such a zone, let the one that waited go first at every zone they share.
+    Each round evaluates all moves, keeps the best one that lowers the cost and leaves no cycle, and
+    stops when none does or after max_evals schedules. Endpoint rules are never changed.
+    Returns (orders, times, evals, rounds)."""
+    free = [forced_order(z) is None for z in plan.zones]
+    by_pair = defaultdict(list)
+    for k, z in enumerate(plan.zones):
+        if free[k]:
+            by_pair[(z["a"], z["b"])].append(k)
+    cost = plan_cost(plan, t, objective)
+    evals = rounds = 0
+    while evals < max_evals:
+        w = zone_waits(plan, orders, t)
+        waited = sorted((k for k in range(len(plan.zones)) if free[k] and w[k] > 1e-6), key=lambda k: -w[k])
+        moves, seen = [], set()
+        for k in waited:
+            z = plan.zones[k]
+            waiter = z["b"] if orders[k] == z["a"] else z["a"]
+            moves.append({k: waiter})
+            pair = (z["a"], z["b"], waiter)
+            if pair not in seen:
+                seen.add(pair)
+                m = {j: waiter for j in by_pair[(z["a"], z["b"])] if orders[j] != waiter}
+                if len(m) > 1:
+                    moves.append(m)
+        best = None
+        for m in moves:
+            if evals >= max_evals:
+                break
+            trial = list(orders)
+            for j, r in m.items():
+                trial[j] = r
+            evals += 1
+            tt, cyc = plan.schedule(trial)
+            if cyc is None:
+                c = plan_cost(plan, tt, objective)
+                if c < cost - 1e-6 and (best is None or c < best[0]):
+                    best = (c, trial, tt)
+        if best is None:
+            break
+        cost, orders, t = best
+        rounds += 1
+    return orders, t, evals, rounds
+
+
 def draw_delays(plan, rng, p, dmax):
     """Each robot, with probability p, stops once for U(0, dmax) s at a uniform point of its path."""
     out = []
@@ -347,6 +419,12 @@ def coordinate(run, a):
     out.update(makespan_free=max(free), sum_free=sum(free))
     if not out["planned"]:
         return out
+    if a.improve == "local":
+        g0 = goal_times(plan.profiles(t))
+        out.update(base_makespan=max(g0), base_sum=sum(g0), base_wait=sum(g0) - sum(free))
+        new, t, evals, rounds = improve_local(plan, orders, t, a.objective, a.max_evals)
+        out.update(improve_evals=evals, improve_rounds=rounds, improve_changed=sum(x != y for x, y in zip(orders, new)))
+        orders = new
     prof = plan.profiles(t)
     goal = goal_times(prof)
     out.update(makespan=max(goal), sum_of_costs=sum(goal), total_wait=sum(goal) - sum(free))
@@ -385,6 +463,10 @@ def main():
     p.add_argument("--max-tries", type=int, default=200, help="B2: schedules tried per run at most (flip)")
     p.add_argument("--delay-p", type=float, default=0.0, help="B3: chance that a robot stops once (0: no delays)")
     p.add_argument("--delay-max", type=float, default=20.0, help="B3: longest stop, s")
+    p.add_argument("--improve", choices=["none", "local"], default="none",
+                   help="better order than 'first to arrive goes first': local search (off by default)")
+    p.add_argument("--objective", choices=["sum", "makespan"], default="sum", help="what --improve lowers")
+    p.add_argument("--max-evals", type=int, default=300, help="--improve: schedules tried per run at most")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--out", help="JSON lines output")
     a = p.parse_args()

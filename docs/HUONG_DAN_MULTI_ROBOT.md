@@ -231,13 +231,17 @@ Số liệu 75 map sau khi sửa lỗi vùng (22/11), lấy từ [KET_QUA_MULTI_
   - khi robot bị trễ: chạy theo thứ tự không va chạm, chạy theo giờ cố định va chạm ở 23–24% số kịch bản.
 
   Đường ít chồng chéo cho kế hoạch tốt hơn rõ, trừ khe một lối (flappy_10_gap2).
+- **Thứ tự tốt hơn bằng tìm kiếm cục bộ** (07/12, KET_QUA, mục "Thứ tự qua vùng tốt hơn"):
+  - so với "ai tới trước đi trước": thời gian chờ ×0,72 với M3, ×0,66 với M5; sum of costs ×0,958 và ×0,989;
+  - M5 / M3 sau tìm kiếm: makespan ×0,94;
+  - M3 sau tìm kiếm vẫn kém M5 chưa tìm kiếm, nên lập đường tốt (I1) quan trọng hơn đổi thứ tự; hai cách cộng được với nhau.
 
 ### 0.6. Tiếp theo
 
 1. ~~Thử `soft_time_limit` 1 s trên map_1~~ (01/12): thời gian ×1,45 thay vì ×1,93, nhưng độ dài vùng về 0,97, nên không dùng (KET_QUA, mục "`soft_time_limit` 1 s").
 2. ~~Chạy map 2–4~~ (01–05/12): kết quả lặp lại trên từng bản đồ (mục 0.5).
 3. Họp GVHD: trình bày I1 + fallback, I3.
-4. Giai đoạn 2 (thứ tự qua vùng). I2 đã bỏ (04/12). Bắt đầu 06/12; 2.1–2.4 xong cùng ngày (mục 9, mục 0.5). Còn lại: GVHD xác nhận phạm vi; nếu GVHD muốn thì thêm mở rộng (thử độ nhạy theo mức trễ, thứ tự ưu tiên tốt hơn, robot vi sai).
+4. Giai đoạn 2 (thứ tự qua vùng). I2 đã bỏ (04/12). Bắt đầu 06/12; 2.1–2.4 xong cùng ngày (mục 9, mục 0.5). Mở rộng "thứ tự tốt hơn" (2.5) xong 07/12. Còn lại: viết chương giai đoạn 2, thử độ nhạy theo mức trễ, GVHD xác nhận phạm vi; robot vi sai, Gazebo, sự cố chỉ làm nếu GVHD yêu cầu.
 
 ---
 
@@ -596,6 +600,16 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
   - **theo thứ tự**: robot chỉ vào vùng khi robot đi trước đã thực sự ra. Thời gian tính lại từ chuyển động thật, như ADG [13];
   - **theo giờ cố định** (baseline): mỗi robot giữ lịch của mình; lần dừng đẩy phần còn lại trong lịch của nó lùi lại, nhưng nó không nhìn robot khác;
   - **không phối hợp**: mọi robot xuất phát cùng lúc và không chờ. Cách này chỉ để thấy mức xung đột nếu bỏ giai đoạn 2.
+- *Thứ tự tốt hơn bằng tìm kiếm cục bộ (`--improve local`, 07/12; mặc định tắt).* Luật "ai tới trước đi trước" chỉ nhìn từng vùng riêng lẻ. Tìm kiếm cục bộ xét cả kế hoạch.
+  - *Bắt đầu* từ thứ tự sau bước sửa deadlock, nên luôn có một kế hoạch không deadlock để so.
+  - *Phép đổi* chỉ thử ở chỗ có robot thực sự phải chờ, vì đổi thứ tự ở vùng không ai chờ thì không giảm được gì:
+    - đổi thứ tự ở một vùng mà robot đi sau phải chờ;
+    - với hai robot của vùng đó, cho robot đã phải chờ đi trước ở mọi vùng chung của hai robot.
+  - *Mỗi vòng* thử mọi phép đổi, giữ phép làm giảm chi phí nhiều nhất mà không tạo chu trình. Dừng khi không phép nào giảm được, hoặc khi đã lập lịch 300 lần.
+  - *Chi phí* mặc định là sum of costs (`--objective sum`), vì nó tính cả thời gian chờ của mọi robot; có thể đổi sang makespan.
+  - Ràng buộc điểm đầu, điểm đích không bị đổi.
+  - Kế hoạch vẫn không có chu trình, nên chạy theo thứ tự khi có trễ vẫn an toàn như trước.
+  - Đây là leo đồi, không phải tối ưu toàn cục. Bài toán chọn thứ tự tối ưu thuộc loại khó tổ hợp, nên không tìm lời giải tối ưu.
 
 ---
 
@@ -643,6 +657,7 @@ I1 là cải tiến đúng trọng tâm đề tài nhất: nó dùng chính cơ 
 | Thứ tự qua vùng, đồ thị phụ thuộc, phát hiện và sửa deadlock, lập lịch, kiểm tra va chạm (06/12) | `coordinate_multi.py` (mới) | File Python mới, chỉ đọc JSON kết quả của giai đoạn 1, không đụng code gốc hay planner. Thiết kế ở mục 5.6 |
 | Thứ tự ưu tiên chung, robot bị trễ, chạy theo giờ cố định, không phối hợp (06/12) | `coordinate_multi.py` (`repair_priority`, `draw_delays`, `shift_profile`, `min_separation`) | Mục 5.6 |
 | Bảng RQ5 (06/12) | `analyze_rq5.py` (mới) | Ghép cặp M3 và M5 theo kịch bản, CI bootstrap; ghi `docs/data/rq5` |
+| Tìm kiếm cục bộ trên thứ tự (07/12) | `coordinate_multi.py` (`improve_local`, `zone_waits`, `plan_cost`; cờ `--improve`, `--objective`, `--max-evals`), `analyze_rq5.py` (bảng so với thứ tự ban đầu) | Mặc định tắt. Mục 5.6 |
 | Hình động kế hoạch (06/12) | `animate_multi_plan.py` (mới) | GIF hai khung cùng đồng hồ: M3 và M5, hoặc `--delays` (chạy theo thứ tự và theo giờ cố định, đánh dấu va chạm). Dùng đúng các bước và số ngẫu nhiên của `coordinate_multi.py` |
 | Phát lại trên RViz (06/12) | `rviz_multi_plan.py` (mới), `rviz/multi_plan.rviz` (mới) | Robot đúng kích thước thật, có quầng 4 m để nhìn từ xa; các phương án đặt cạnh nhau theo x. Cách chạy dưới bảng này |
 
@@ -1005,6 +1020,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 2.2 | Sửa deadlock (B2) | 2–3 ngày | [x] 06/12 | Đổi thứ tự, rồi thứ tự ưu tiên chung, thay cho lập lại đường (mục 5.6). Map 0, 2, 3, 4: gỡ hết 725 kịch bản deadlock |
 | 2.3 | Thời gian chờ, vận tốc, mô phỏng, kiểm tra va chạm (B3) | 4–5 ngày | [x] 06/12 | Lập lịch, kiểm tra độc lập, robot bị trễ; baseline chạy theo giờ cố định và không phối hợp |
 | 2.4 | Thí nghiệm RQ5 | 2 ngày | [x] 06/12 | `analyze_rq5.py`, [data/rq5](data/rq5/tables.md). Chạy trước buổi họp; nếu GVHD đổi phạm vi thì chạy lại mất 2 phút |
+| 2.5 | Thứ tự tốt hơn: tìm kiếm cục bộ (mở rộng) | 2–3 ngày | [x] 07/12 | `--improve local`, [data/rq5_ls](data/rq5_ls/tables.md). KET_QUA, mục "Thứ tự qua vùng tốt hơn" |
 
 ### Báo cáo
 | # | Việc | Trạng thái |
@@ -1043,6 +1059,8 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 06/12/2026 | Tầng thứ hai của B2 là thứ tự ưu tiên chung giữa các robot, thay cho lập lại đường; mặc định `--repair flip+priority` | Không có ràng buộc điểm đầu, điểm đích thì chứng minh được là không deadlock, và không phải chạy lại planner (C++, ROS); ràng buộc đó chưa gặp lần nào | Claude |
 | 06/12/2026 | Mô hình trễ: mỗi robot dừng một lần với xác suất 0,5, lâu U(0, 20) s, ở điểm ngẫu nhiên. Baseline "theo giờ cố định": robot giữ lịch của mình, lần dừng đẩy phần sau của lịch lùi lại | Mức trễ chọn trước khi chạy, không chỉnh theo kết quả; 20 s cỡ 5% thời gian đi một đường (300–500 s). Chưa thử độ nhạy theo mức trễ | Claude |
 | 06/12/2026 | Chạy RQ5 trên map 0, 2, 3, 4 (không dùng map_1), trước buổi họp GVHD | Map_1 là map chỉnh tham số, giống RQ3. Thí nghiệm chỉ mất 2 phút, nên nếu GVHD đổi phạm vi thì chạy lại được | Claude |
+| 07/12/2026 | Thêm tìm kiếm cục bộ trên thứ tự qua vùng (`--improve local`, mặc định tắt): chi phí sum of costs, tối đa 300 lần lập lịch | Người dùng chọn hướng mở rộng này (07/12). Sum of costs tính thời gian chờ của mọi robot; 300 lần giữ thời gian chạy khoảng 20 phút. Mặc định tắt để kết quả RQ5 đã có không đổi | Người dùng chọn hướng; Claude chọn tham số |
+| 07/12/2026 | Chưa làm kịch bản sự cố. Phép thử robot bị trễ là phần độ bền của đồ án; robot hỏng giữa đường (phải lập lại đường khi đang chạy, khoảng 1 tuần) chỉ làm nếu GVHD yêu cầu | Đề xuất của Claude khi người dùng hỏi có nên làm sự cố không; chờ người dùng hoặc GVHD chốt | Claude đề xuất |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
@@ -1063,6 +1081,8 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 05/12/2026 | Vẽ hình minh hoạ M3 và M5 cho buổi họp (`docs/figures/m3_vs_m5_*.png`, chọn bằng `pick_demo.py`) | Ba hình trên map_0 (blobs_20, flappy_10, rooms_10), là các trường hợp rõ nhất, không phải điển hình. Không sửa code | Họp GVHD, rồi giai đoạn 2 |
 | 06/12/2026 | Bắt đầu giai đoạn 2: viết `coordinate_multi.py` (2.1 và phần đổi thứ tự của 2.2), thử trên map_0 | Deadlock với thứ tự mặc định: M3 166/2776, M5 44/2783, gần hết ở N = 16. Đổi thứ tự sửa được 202/210. Kiểm tra độc lập 5.551 kế hoạch: không va chạm, khoảng cách nhỏ nhất 0,599 m | Lập lại đường cho 8 kịch bản còn lại (2.2); 2.3 |
 | 06/12/2026 | Thêm thứ tự ưu tiên chung (B2), robot bị trễ và hai baseline (B3); chạy RQ5 trên map 0, 2, 3, 4; viết `analyze_rq5.py` | Xem mục 0.5, RQ5. 21.113/21.113 lần chạy ra kế hoạch, 0 va chạm; M5 / M3: thời gian chờ ×0,19, makespan ×0,92; theo giờ cố định va chạm 23–24% khi có trễ | Họp GVHD; viết chương giai đoạn 2 trong báo cáo |
+| 06/12/2026 | Vẽ hai hình động (`animate_multi_plan.py`), viết `rviz_multi_plan.py` và hướng dẫn xem trên RViz: cách đánh số kịch bản, một kịch bản đại diện cho mỗi môi trường × loại | 75 kịch bản đại diện đều phát được cho cả M3 và M5 | |
+| 07/12/2026 | Tìm kiếm cục bộ trên thứ tự (`--improve local`), chạy trên map 0, 2, 3, 4; thử giới hạn 1000 lần trên map_0 | So với thứ tự ban đầu: thời gian chờ ×0,72 (M3), ×0,66 (M5); sum of costs ×0,958 / ×0,989. M5 / M3 sau tìm kiếm: makespan ×0,94. 0 va chạm | Viết chương giai đoạn 2; thử độ nhạy theo mức trễ |
 
 ---
 

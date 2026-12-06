@@ -114,6 +114,29 @@ def main():
                   "Sum of costs by order with delays, M5 / M3: %s." % fmt(s["order_cost_delayed"]), ""])
         L.extend(["By N, by timetable with delays (M3 / M5): " + ", ".join(
             "N = %s: %d / %d" % (k, v["collide_time_min_sep"][0], v["collide_time_min_sep"][1]) for k, v in summary["by_N"].items()), ""])
+    if pairs and "base_sum" in pairs[0][0]:
+        # --improve local: each method against its own starting order ('first to arrive goes first' + repair)
+        L.extend(["## Local search on the order (`--improve local`) against the starting order", "",
+                  "Ratio improved / starting order, per method, sums over its scenarios with a plan, 95% bootstrap CI.", "",
+                  "| | method | runs | sum of costs | makespan | total wait | changed any zone | hit the budget |",
+                  "|---|---|---|---|---|---|---|---|"])
+        imp = {}
+        for name, sel in [("all", lambda r: True)] + [("N = %d" % n, (lambda n: lambda r: r["N"] == n)(n)) for n in (2, 4, 8, 16)]:
+            for side, label in ((0, "M3"), (1, "M5")):
+                rs = [p[side] for p in pairs if p[side]["planned"] and sel(p[side])]
+                if not rs:
+                    continue
+                row = {k: ratio_ci([r["base_" + b] for r in rs], [r[k] for r in rs], rng)
+                       for k, b in (("sum_of_costs", "sum"), ("makespan", "makespan"), ("total_wait", "wait"))}
+                row["runs"] = len(rs)
+                row["changed"] = sum(r["improve_changed"] > 0 for r in rs)
+                row["capped"] = sum(r["improve_evals"] >= 300 for r in rs)
+                imp["%s %s" % (name, label)] = row
+                L.append("| %s | %s | %d | %s | %s | %s | %d | %d |" % (name, label, len(rs), fmt(row["sum_of_costs"]), fmt(row["makespan"]),
+                                                                    fmt(row["total_wait"]), row["changed"], row["capped"]))
+        summary["improve"] = imp
+        json.dump(summary, open(os.path.join(a.out, "summary.json"), "w"), indent=1)
+        L.append("")
     open(os.path.join(a.out, "tables.md"), "w").write("\n".join(L))
     print("\n".join(L[:20]))
 
