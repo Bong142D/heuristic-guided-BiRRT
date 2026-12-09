@@ -779,6 +779,7 @@ Code gốc ở đây là nhánh `main`: code GVHD đưa (tag `code-goc`) cộng 
 | `recompute_multi_zones.cpp` | Tính lại vùng trên đường đã lưu (sau sửa lỗi 22/11) | Chạy tay |
 | `test/test_multi_*.cpp` | Kiểm thử vùng, rút gọn, trường mềm | Chạy tay |
 | Script Python | Sinh kịch bản, chạy thí nghiệm (`--shortcut`, `--order`, `--map-ids`, `--canary`), kiểm tra độc lập, phân tích, vẽ, lưu trữ | Chạy tay |
+| `build_results_xlsx.py` (09/12, người dùng yêu cầu, Claude viết) | Đọc mọi thư mục kết quả trong `~/rrt_results/multi` (E1–E15), ghi `docs/data/KET_QUA_TONG_HOP.xlsx`: sheet quy ước, danh sách thí nghiệm, success và loại thất bại, tỉ số ghép cặp có CI bootstrap, quét tham số I1, giai đoạn 2, và một dòng cho mỗi lần chạy. Vì sao: báo cáo không trình bày hết được mọi lát cắt; Excel là nơi tra cứu đầy đủ, tạo lại được bằng một lệnh | Chạy tay; chỉ đọc dữ liệu, không đổi kết quả nào |
 
 **Vì sao có `soft_fallback`.** RQ3 cho thấy ở khe chỉ có một lối, trường mềm từ robot đầu phủ kín khe, robot sau hết 5 s mà không qua được: success 91,0% → 79,0%. `soft_fallback` giữ I1 ở chỗ có nhiều lối, còn ở chỗ một lối thì chấp nhận đi chung như M3. Đã kiểm trên map_1 trước khi chạy map_0 (KET_QUA, mục "`soft_fallback`"). Đây là thay đổi Claude tự quyết khi được giao làm liên tục (30/11); người dùng đồng ý giữ, với điều kiện ghi rõ (30/11).
 
@@ -1028,8 +1029,8 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 |---|---|---|
 | R.1 | Chương tổng quan: mục 1–4 | [ ] |
 | R.2 | Chương reproduce single robot | [ ] |
-| R.3 | Chương phương pháp: mục 5, 7 | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md) (01/12); giai đoạn 2 là chương 5 của bản nháp (07/12) |
-| R.4 | Chương thí nghiệm | [~] nháp giai đoạn 1 ở [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md); đã có map 2–4 (05/12); giai đoạn 2 là chương 6 của bản nháp (07/12) |
+| R.3 | Chương phương pháp: mục 5, 7 | [~] [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md) viết lại 09/12 thành báo cáo tổng hợp phần đa robot: kiến thức nền, kiến trúc code nền, quy ước, giai đoạn 1 (chương 5), giai đoạn 2 (chương 7), toàn bộ code thêm/sửa (chương 9), quy trình chạy (chương 10) |
+| R.4 | Chương thí nghiệm | [~] chương 6 (giai đoạn 1) và 8 (giai đoạn 2) của bản nháp; thống kê đủ mọi thí nghiệm ở [data/KET_QUA_TONG_HOP.xlsx](data/KET_QUA_TONG_HOP.xlsx) (09/12) |
 
 ### Nhật ký quyết định
 | Ngày | Quyết định | Căn cứ | Người |
@@ -1063,6 +1064,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 07/12/2026 | Thêm tìm kiếm cục bộ trên thứ tự qua vùng (`--improve local`, mặc định tắt): chi phí sum of costs, tối đa 300 lần lập lịch | Người dùng chọn hướng mở rộng này (07/12). Sum of costs tính thời gian chờ của mọi robot; 300 lần giữ thời gian chạy khoảng 20 phút. Mặc định tắt để kết quả RQ5 đã có không đổi | Người dùng chọn hướng; Claude chọn tham số |
 | 07/12/2026 | Chưa làm kịch bản sự cố. Phép thử robot bị trễ là phần độ bền của đồ án; robot hỏng giữa đường (phải lập lại đường khi đang chạy, khoảng 1 tuần) chỉ làm nếu GVHD yêu cầu | Đề xuất của Claude khi người dùng hỏi có nên làm sự cố không; chờ người dùng hoặc GVHD chốt | Claude đề xuất |
 | 07/12/2026 | Độ nhạy theo mức trễ: thêm ba mức (p = 0,5 với d_max = 5 s và 60 s; p = 1 với d_max = 20 s) quanh mức chính p = 0,5, d_max = 20 s. Chỉ đổi cờ `--delay-p`, `--delay-max`, không sửa code | Một mức trễ chưa đủ để nói chạy theo thứ tự an toàn khi trễ lớn. Ba mức này phủ trễ nhỏ, trễ rất lớn và mọi robot đều trễ | Claude chọn mức |
+| 09/12/2026 | BAO_CAO_NHAP là báo cáo tổng hợp xuyên suốt phần đa robot, có đủ phương pháp, kết quả chính và kết luận. Thống kê đầy đủ mọi thí nghiệm (E1–E15) đưa vào một file Excel tạo tự động từ dữ liệu thô (`build_results_xlsx.py`), không gõ tay | Không thể trình bày hết mọi lát cắt của mọi thí nghiệm trong báo cáo | Người dùng; Claude chọn cấu trúc sheet |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
@@ -1086,6 +1088,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 06/12/2026 | Vẽ hai hình động (`animate_multi_plan.py`), viết `rviz_multi_plan.py` và hướng dẫn xem trên RViz: cách đánh số kịch bản, một kịch bản đại diện cho mỗi môi trường × loại | 75 kịch bản đại diện đều phát được cho cả M3 và M5 | |
 | 07/12/2026 | Tìm kiếm cục bộ trên thứ tự (`--improve local`), chạy trên map 0, 2, 3, 4; thử giới hạn 1000 lần trên map_0 | So với thứ tự ban đầu: thời gian chờ ×0,72 (M3), ×0,66 (M5); sum of costs ×0,958 / ×0,989. M5 / M3 sau tìm kiếm: makespan ×0,94. 0 va chạm | Viết chương giai đoạn 2; thử độ nhạy theo mức trễ |
 | 07/12/2026 | Độ nhạy theo mức trễ (3 mức thêm). Viết chương 5–6 (giai đoạn 2) trong BAO_CAO_NHAP | Chạy theo thứ tự: 0 va chạm ở mọi mức. Chạy theo giờ cố định: va chạm 19–33% số lần chạy, tăng theo mức trễ. M5 / M3 sum of costs có trễ: ×0,896–0,907 | Họp GVHD; sau đó gộp vào main |
+| 09/12/2026 | Viết lại BAO_CAO_NHAP thành báo cáo tổng hợp (13 chương); viết `build_results_xlsx.py`, tạo `docs/data/KET_QUA_TONG_HOP.xlsx` | Đặt mã thí nghiệm E1–E15 dùng chung cho báo cáo và Excel. Không sửa code thuật toán | Họp GVHD; sau đó gộp vào main |
 
 ---
 
