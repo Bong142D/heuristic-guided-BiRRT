@@ -1029,8 +1029,8 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 |---|---|---|
 | R.1 | Chương tổng quan: mục 1–4 | [ ] |
 | R.2 | Chương reproduce single robot | [ ] |
-| R.3 | Chương phương pháp: mục 5, 7 | [~] [BAO_CAO_NHAP.md](BAO_CAO_NHAP.md) viết lại 09/12 thành báo cáo tổng hợp phần đa robot: kiến thức nền, kiến trúc code nền, quy ước, giai đoạn 1 (chương 5), giai đoạn 2 (chương 7), toàn bộ code thêm/sửa (chương 9), quy trình chạy (chương 10) |
-| R.4 | Chương thí nghiệm | [~] chương 6 (giai đoạn 1) và 8 (giai đoạn 2) của bản nháp; thống kê đủ mọi thí nghiệm ở [data/KET_QUA_TONG_HOP.xlsx](data/KET_QUA_TONG_HOP.xlsx) (09/12) |
+| R.3 | Chương phương pháp: mục 5, 7 | [~] Báo cáo tổng hợp phần đa robot nằm trên Claude Doc [https://claude.ai/artifact/SvhDY8ktwkH11VB6rHLuvE](https://claude.ai/artifact/SvhDY8ktwkH11VB6rHLuvE) (từ 10/12; trước đó là `docs/BAO_CAO_NHAP.md`, đã xoá): kiến thức nền, kiến trúc code nền, quy ước, giai đoạn 1 (chương 5), giai đoạn 2 (chương 7), toàn bộ code thêm/sửa (chương 9), quy trình chạy (chương 10) |
+| R.4 | Chương thí nghiệm | [~] chương 6 (giai đoạn 1) và 8 (giai đoạn 2) của báo cáo trên Claude Doc, trình bày bao quát; thống kê chi tiết mọi thí nghiệm ở [data/KET_QUA_TONG_HOP.xlsx](data/KET_QUA_TONG_HOP.xlsx), cũng đính kèm trong doc (chương 12) |
 
 ### Nhật ký quyết định
 | Ngày | Quyết định | Căn cứ | Người |
@@ -1065,6 +1065,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 07/12/2026 | Chưa làm kịch bản sự cố. Phép thử robot bị trễ là phần độ bền của đồ án; robot hỏng giữa đường (phải lập lại đường khi đang chạy, khoảng 1 tuần) chỉ làm nếu GVHD yêu cầu | Đề xuất của Claude khi người dùng hỏi có nên làm sự cố không; chờ người dùng hoặc GVHD chốt | Claude đề xuất |
 | 07/12/2026 | Độ nhạy theo mức trễ: thêm ba mức (p = 0,5 với d_max = 5 s và 60 s; p = 1 với d_max = 20 s) quanh mức chính p = 0,5, d_max = 20 s. Chỉ đổi cờ `--delay-p`, `--delay-max`, không sửa code | Một mức trễ chưa đủ để nói chạy theo thứ tự an toàn khi trễ lớn. Ba mức này phủ trễ nhỏ, trễ rất lớn và mọi robot đều trễ | Claude chọn mức |
 | 09/12/2026 | BAO_CAO_NHAP là báo cáo tổng hợp xuyên suốt phần đa robot, có đủ phương pháp, kết quả chính và kết luận. Thống kê đầy đủ mọi thí nghiệm (E1–E15) đưa vào một file Excel tạo tự động từ dữ liệu thô (`build_results_xlsx.py`), không gõ tay | Không thể trình bày hết mọi lát cắt của mọi thí nghiệm trong báo cáo | Người dùng; Claude chọn cấu trúc sheet |
+| 10/12/2026 | Báo cáo chỉ giữ một bản là Claude Doc (gộp tài liệu họp GVHD và báo cáo tổng hợp, 12 chương, không có chương tài liệu tham khảo, trích dẫn dạng [Tác giả năm], file Excel đính kèm). Xoá `docs/BAO_CAO_NHAP.md` | Người dùng báo cáo GVHD trên một doc; giữ hai bản dễ lệch nhau | Người dùng |
 
 ### Nhật ký tiến độ
 | Ngày | Đã làm | Kết quả / vấn đề | Việc tiếp theo |
@@ -1089,6 +1090,7 @@ Mục này nói **làm gì tiếp theo, theo thứ tự nào, sửa ở đâu tr
 | 07/12/2026 | Tìm kiếm cục bộ trên thứ tự (`--improve local`), chạy trên map 0, 2, 3, 4; thử giới hạn 1000 lần trên map_0 | So với thứ tự ban đầu: thời gian chờ ×0,72 (M3), ×0,66 (M5); sum of costs ×0,958 / ×0,989. M5 / M3 sau tìm kiếm: makespan ×0,94. 0 va chạm | Viết chương giai đoạn 2; thử độ nhạy theo mức trễ |
 | 07/12/2026 | Độ nhạy theo mức trễ (3 mức thêm). Viết chương 5–6 (giai đoạn 2) trong BAO_CAO_NHAP | Chạy theo thứ tự: 0 va chạm ở mọi mức. Chạy theo giờ cố định: va chạm 19–33% số lần chạy, tăng theo mức trễ. M5 / M3 sum of costs có trễ: ×0,896–0,907 | Họp GVHD; sau đó gộp vào main |
 | 09/12/2026 | Viết lại BAO_CAO_NHAP thành báo cáo tổng hợp (13 chương); viết `build_results_xlsx.py`, tạo `docs/data/KET_QUA_TONG_HOP.xlsx` | Đặt mã thí nghiệm E1–E15 dùng chung cho báo cáo và Excel. Không sửa code thuật toán | Họp GVHD; sau đó gộp vào main |
+| 10/12/2026 | Gộp báo cáo tổng hợp vào Claude Doc họp GVHD, đổi tên doc, đính kèm Excel, bỏ chương tài liệu tham khảo; xoá `docs/BAO_CAO_NHAP.md` | Báo cáo chỉ còn một bản trên doc | Họp GVHD; sau đó gộp vào main |
 
 ---
 
